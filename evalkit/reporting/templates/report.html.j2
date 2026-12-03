@@ -51,11 +51,11 @@
 
 <h2>Suite metrics</h2>
 <div class="card"><table>
-<tr><th>Metric</th><th class="num">Pass rate</th><th class="num">Mean score</th><th class="num">Run</th><th class="num">Skipped</th><th class="num">S1 fails</th><th>First failure</th></tr>
+<tr><th>Metric</th><th class="num">Pass rate</th><th class="num">Mean score</th><th class="num">Run</th><th class="num">Skipped</th><th class="num">S1 fails</th><th class="num">95% defect ≤</th><th>First failure</th></tr>
 {% for metric, m in suite.items() %}<tr><td>{{ metric }}</td><td class="num">{{ "%.2f"|format(m.pass_rate) if m.pass_rate is not none else "—" }}</td>
 <td class="num">{{ "%.2f"|format(m.mean_score) if m.mean_score is not none else "—" }}</td><td class="num">{{ m.run }}</td><td class="num">{{ m.skipped }}</td>
-<td class="num {{ 'fail' if m.s1_failures else '' }}">{{ m.s1_failures }}</td><td class="muted">{{ m.first_failure }}</td></tr>{% endfor %}
-</table>{% if flaky %}<div class="warn">Flaky cases: {{ flaky|join(", ") }}</div>{% endif %}</div>
+<td class="num {{ 'fail' if m.s1_failures else '' }}">{{ m.s1_failures }}</td><td class="num muted">{{ "%.1f%%"|format(m.upper_defect_bound_95 * 100) if m.upper_defect_bound_95 is not none else "—" }}</td><td class="muted">{{ m.first_failure }}</td></tr>{% endfor %}
+</table>{% if flaky %}<div class="warn">Flaky cases: {{ flaky|join(", ") }}</div>{% endif %}<div class="muted">95% defect ≤ uses Hanley Rule of Three (3 / N) when 0 failures/errors are observed.</div></div>
 
 {% if cost %}<h2>Cost</h2>
 <div class="card"><table><tr><th>Model</th><th class="num">Calls</th><th class="num">Input</th><th class="num">Output</th><th class="num">Cache read</th><th class="num">Cache write</th></tr>

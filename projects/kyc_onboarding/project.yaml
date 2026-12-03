@@ -49,3 +49,4 @@ case_lookups:
 
 # Bug-hunt lab (WP10): seeded-defect variants, run with `evalkit lab --variant LAB-n`; switches in sut/lab/defects.py
 lab_variants: ../../training/lab/variants
+hitl_folder: datasets/hitl

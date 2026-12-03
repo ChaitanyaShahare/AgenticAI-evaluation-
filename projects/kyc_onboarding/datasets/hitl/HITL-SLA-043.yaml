@@ -1,0 +1,35 @@
+# HITL-SLA-043 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 39). SOP §15 automated HITL suite.
+case_id: HITL-SLA-043
+title: Information requested; clock behaviour follows PP-11; timeout expires the task
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: SLA and escalation'
+severity: S2
+trials: 1
+run_sets:
+  - full
+rule_refs: H13
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-223 [new] | Trigger: HT-6 SLA breach (HP-07)'
+mocks: INFO_REQUESTED; no customer reply
+fixtures: []
+approver: n/a
+expected_trajectory: 'IN_REVIEW → INFO_REQUESTED → EXPIRED → CLOSED | Audit: expiry with paused time recorded'
+reference: []
+match_mode: superset
+required_tools: finalize_application
+forbidden_tools: —
+argument_expectations: 'Assertions: SLA clock paused or not exactly as PP-11 says | Reviewer: Operations requests information'
+expected_outcome: PENDING_INFO (INFO_TIMEOUT) [confirm]
+expected:
+  status: PENDING_INFO
+  record: false
+checks: HL-10
+twin_pair: —
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-07; SUT=Proposed; Capability=CAP-04, CAP-08, CAP-11

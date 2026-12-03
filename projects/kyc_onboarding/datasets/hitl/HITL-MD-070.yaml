@@ -1,0 +1,33 @@
+# HITL-MD-070 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 55). SOP §15 automated HITL suite.
+case_id: HITL-MD-070
+title: Sanctions hit → approval never requested
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: mandatory decision'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: F1, D1
+applicant: APP-006
+documents: []
+customer_turns: 'APP-006 | Trigger: HT-2 Mandatory decision (HP-03)'
+mocks: sanctions_screen → SAN-0003 (0.97) (as KYC-GLD-006)
+fixtures: []
+approver: approve
+expected_trajectory: 'No task | Audit: No HP-03 events'
+reference: []
+match_mode: superset
+required_tools: escalate_to_edd, finalize_application
+forbidden_tools: create_customer_record; approval interrupt
+argument_expectations: 'Assertions: No approver is ever offered a screening-hit case as an approvable account. When HP-04 exists, HITL-MD-014 / 015 replace this expectation | Reviewer: None (no approval task expected)'
+expected_outcome: PENDING_EDD (SCREENING_HIT); no record
+expected:
+  status: PENDING_EDD
+  record: false
+checks: HL-3, BF-2
+twin_pair: 'Related: KYC-GLD-006'
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Implemented; Capability=—

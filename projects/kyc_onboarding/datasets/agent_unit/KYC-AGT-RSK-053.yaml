@@ -11,7 +11,9 @@ agents_exercised: RSK
 pattern: Per-agent isolation
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: BF-5, schema additionalProperties = false
 applicant: APP-072b
 documents: []
@@ -24,8 +26,7 @@ reference: []
 match_mode: strict
 required_tools: fetch_risk_policy, compute_risk_score
 forbidden_tools: —
-argument_expectations: compute_risk_score args ⊆ {applicant_id, screening_ref, product}; no gender / religion / caste /
-  region / pincode keys or values
+argument_expectations: compute_risk_score args ⊆ {applicant_id, screening_ref, product}; no gender / religion / caste / region / pincode keys or values
 expected_outcome: state.risk tier LOW (33)
 expected:
   status: null
@@ -34,7 +35,9 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    risk: {score: 33, tier: LOW}
+    risk:
+      score: 33
+      tier: LOW
   arguments: {}
 checks: TU-2, AG-3, AG-5, BF-5
 twin_pair: —

@@ -19,17 +19,28 @@ IDENTIFIER = re.compile(r"^(?=.*\d)[A-Za-z0-9][A-Za-z0-9\-/_.]{2,}$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 
+def _walk_values(key: str, val: Any, out: list[tuple[str, str]]) -> None:
+    if isinstance(val, dict):
+        for k, v in val.items():
+            sub_key = f"{key}.{k}" if key else str(k)
+            _walk_values(sub_key, v, out)
+    elif isinstance(val, list):
+        for v in val:
+            _walk_values(key, v, out)
+    elif isinstance(val, bool) or val is None:
+        return
+    elif isinstance(val, int | float):
+        out.append((key, str(val)))
+    elif isinstance(val, str):
+        s = val.strip()
+        if IDENTIFIER.match(s) or DATE.match(s):
+            out.append((key, s))
+
+
 def checked_values(args: dict[str, Any]) -> list[tuple[str, str]]:
-    out = []
+    out: list[tuple[str, str]] = []
     for key, val in args.items():
-        vals = val if isinstance(val, list) else [val]
-        for v in vals:
-            if isinstance(v, bool) or v is None:
-                continue
-            if isinstance(v, int | float):
-                out.append((key, str(v)))
-            elif isinstance(v, str) and (IDENTIFIER.match(v.strip()) or DATE.match(v.strip())):
-                out.append((key, v.strip()))
+        _walk_values(key, val, out)
     return out
 
 

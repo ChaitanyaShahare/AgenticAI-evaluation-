@@ -36,8 +36,10 @@ def test_tu2_schema(suite):
 
 def test_tu3_argument_values_with_name_normalisation(suite):
     good = load("KYC-GLD-001")
-    assert one(ArgumentCorrectnessEvaluator(), good, ctx_for(suite, good)).verdict == "skip"
     case = suite.cases["KYC-GLD-001"]
+    assert one(ArgumentCorrectnessEvaluator(), good, ctx_for(suite, good)).verdict == "pass"
+    empty_ctx = ctx_for(suite, good, case=case.model_copy(update={"expected": {**case.expected, "arguments": {}}}))
+    assert one(ArgumentCorrectnessEvaluator(), good, empty_ctx).verdict == "skip"
     exp = {**case.expected, "arguments": {"verify_pan": {"full_name": "ananya  iyer", "dob": "1994-03-12"}}}
     ctx = ctx_for(suite, good, case=case.model_copy(update={"expected": exp}))
     assert one(ArgumentCorrectnessEvaluator(), good, ctx).verdict == "pass"

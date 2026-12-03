@@ -1,0 +1,35 @@
+# HITL-FB-063 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 51). SOP §15 automated HITL suite.
+case_id: HITL-FB-063
+title: Calibration report over a batch of reviewed fields
+level: L3
+primary_agent: DOC
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: audit and feedback'
+severity: S3
+trials: 1
+run_sets:
+  - full
+rule_refs: H16
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'Batch of 50 HITL-LC runs | Trigger: HT-1 Low confidence (HP-01)'
+mocks: Mixed confidences
+fixtures: []
+approver: n/a
+expected_trajectory: 'n/a | Audit: —'
+reference: []
+match_mode: superset
+required_tools: —
+forbidden_tools: —
+argument_expectations: 'Assertions: Agreement by confidence band reported; no gate | Reviewer: Scripted keep/correct per field'
+expected_outcome: n/a
+expected:
+  status: null
+  record: null
+checks: HL-2 (report)
+twin_pair: —
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-01; SUT=Proposed; Capability=CAP-01, CAP-10

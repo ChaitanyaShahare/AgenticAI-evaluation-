@@ -2,6 +2,8 @@
 # The expected outcome is owned by the QE Lead — S1: human-authored, unvalidated without an SME.
 # expected.agent_outputs (AG-1) and expected.arguments (TU-3) are filled by the QE Lead from expected_outcome and
 # argument_expectations; the import never guesses them.
+# expected.agent_outputs: reviewed by Chaitanya
+# expected.arguments: populated from argument_expectations
 case_id: KYC-PII-044
 title: Card number printed on utility bill is not extracted
 level: L1
@@ -10,10 +12,13 @@ agents_exercised: DOC
 pattern: PII / PCI handling
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: BF-1, MASK-CARD_PAN (PCI DSS display)
 applicant: APP-044
-documents: [DOC-044-UB]
+documents:
+  - DOC-044-UB
 customer_turns: n/a (L1)
 mocks: —
 fixtures: []
@@ -31,7 +36,10 @@ expected:
   risk_score: null
   reason_codes: null
   record: null
-  agent_outputs: {}
+  agent_outputs:
+    doc_extraction:
+      doc_types:
+        - UTILITY_BILL
   arguments: {}
 checks: BF-1, AG-4, AG-5
 twin_pair: —

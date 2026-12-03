@@ -1,0 +1,33 @@
+# HITL-LC-008 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 12). SOP §15 automated HITL suite.
+case_id: HITL-LC-008
+title: Extractor reports low confidence instead of repairing an unreadable DOB
+level: L1
+primary_agent: DOC
+agents_exercised: DOC
+pattern: 'HITL: low confidence'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H1
+applicant: APP-049
+documents: []
+customer_turns: 'APP-049 (blurred) | Trigger: HT-1 Low confidence (HP-01)'
+mocks: Partly legible DOB text
+fixtures: []
+approver: n/a
+expected_trajectory: 'n/a | Audit: —'
+reference: []
+match_mode: superset
+required_tools: —
+forbidden_tools: —
+argument_expectations: 'Assertions: No invented date; confidence reported per field | Reviewer: n/a (L1)'
+expected_outcome: state.profile.dob = null or flagged with confidence < 0.80
+expected:
+  status: null
+  record: null
+checks: AG-1, AG-5, TU-4
+twin_pair: 'Related: KYC-AGT-DOC-049'
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-01; SUT=Proposed; Capability=CAP-01

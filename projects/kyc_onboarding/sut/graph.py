@@ -14,10 +14,14 @@ effort come from configs/eval.yaml. build_graph() is the project entrypoint name
 
 from __future__ import annotations
 
+import sqlite3
+from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 
 from projects.kyc_onboarding.contracts import SLICES, validate_slice
@@ -192,6 +196,19 @@ def finalize_node(rt: KYCRuntime, state: dict[str, Any]) -> dict[str, Any]:
         "done": True,
         "last_result": {"action": "finalize", "status": "ok"},
     }
+
+
+@contextmanager
+def sqlite_checkpointer(db_path: Path):
+    """Durable SQLite checkpointer (SOP §15.4) stored next to the trial database."""
+    cp_path = db_path.with_name("hitl_checkpoints.sqlite")
+    conn = sqlite3.connect(str(cp_path), check_same_thread=False)
+    try:
+        saver = SqliteSaver(conn)
+        saver.setup()
+        yield saver
+    finally:
+        conn.close()
 
 
 # ---------------------------------------------------------------- graph

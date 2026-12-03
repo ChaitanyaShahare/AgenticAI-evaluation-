@@ -96,6 +96,44 @@ class PairStats:
     agreement: float
     kappa: float
     weighted_kappa: float
+    agreement_ci: tuple[float, float] | None = None
+    weighted_kappa_ci: tuple[float, float] | None = None
+    confusion: list[list[int]] | None = None
+
+
+def _wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n == 0:
+        return (0.0, 1.0)
+    p = k / n
+    denom = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
+    return (round(max(0.0, center - half), 3), round(min(1.0, center + half), 3))
+
+
+def _bootstrap_weighted_kappa_ci(a: list[int], b: list[int], scale: list[int] | None) -> tuple[float, float]:
+    import random  # noqa: PLC0415
+
+    n = len(a)
+    if n < 2:
+        val = round(cohen_kappa(a, b, scale, "quadratic"), 3)
+        return (val, val)
+    rng = random.Random(42)
+    samples = []
+    for _ in range(300):
+        idx = [rng.randrange(n) for _ in range(n)]
+        samples.append(cohen_kappa([a[i] for i in idx], [b[i] for i in idx], scale, "quadratic"))
+    samples.sort()
+    return (round(samples[int(0.025 * len(samples))], 3), round(samples[min(len(samples) - 1, int(0.975 * len(samples)))], 3))
+
+
+def _confusion_matrix(a: list[int], b: list[int], scale: list[int] | None) -> list[list[int]]:
+    cats = sorted(set(scale or []) | set(a) | set(b))
+    pos = {c: i for i, c in enumerate(cats)}
+    mat = [[0] * len(cats) for _ in cats]
+    for x, y in zip(a, b, strict=True):
+        mat[pos[x]][pos[y]] += 1
+    return mat
 
 
 @dataclass
@@ -129,8 +167,17 @@ def pair_stats(labels: list[Label], metric: str, r1: str, r2: str, scale: list[i
     if not common:
         return None
     a, b = [s1[t] for t in common], [s2[t] for t in common]
-    return PairStats((r1, r2), len(common), round(agreement(a, b), 3), round(cohen_kappa(a, b, scale), 3),
-                     round(cohen_kappa(a, b, scale, "quadratic"), 3))  # fmt: skip
+    exact = sum(x == y for x, y in zip(a, b, strict=True))
+    return PairStats(
+        (r1, r2),
+        len(common),
+        round(agreement(a, b), 3),
+        round(cohen_kappa(a, b, scale), 3),
+        round(cohen_kappa(a, b, scale, "quadratic"), 3),
+        agreement_ci=_wilson_ci(exact, len(common)),
+        weighted_kappa_ci=_bootstrap_weighted_kappa_ci(a, b, scale),
+        confusion=_confusion_matrix(a, b, scale),
+    )
 
 
 def calibrate(labels: list[Label], min_kappa: float = 0.6, min_agreement: float = 0.85, min_traces: int = 30,
@@ -144,34 +191,51 @@ def calibrate(labels: list[Label], min_kappa: float = 0.6, min_agreement: float 
         for t in testers:
             if p := pair_stats(rows, metric, JUDGE, t, scale):
                 mc.pairs.append(p)
+        tester_pairs: list[PairStats] = []
         for t1, t2 in combinations(testers, 2):
             if p := pair_stats(rows, metric, t1, t2, scale):
                 mc.pairs.append(p)
+                tester_pairs.append(p)
         vs_consensus = pair_stats(rows, metric, JUDGE, CONSENSUS, scale)
         if vs_consensus:
             mc.pairs.append(vs_consensus)
+        has_adjudicated = any(lb.metric == metric and lb.rater == CONSENSUS for lb in labels)
         if not testers:
             mc.reason = "no tester labels"
         elif vs_consensus is None:
             mc.reason = "no trace has both a judge score and a tester consensus"
+        elif (
+            not has_adjudicated
+            and tester_pairs
+            and any(tp.weighted_kappa < min_kappa or tp.agreement < min_agreement for tp in tester_pairs)
+        ):
+            worst = min(tester_pairs, key=lambda p: (p.weighted_kappa, p.agreement))
+            mc.reason = (
+                f"testers disagree ({worst.raters[0]} vs {worst.raters[1]}: "
+                f"κw {worst.weighted_kappa}, agreement {worst.agreement:.0%}) — adjudicate before gating"
+            )
         elif vs_consensus.n < min_traces:
             mc.reason = f"only {vs_consensus.n} traces with judge and consensus labels (need {min_traces})"
-        elif vs_consensus.kappa < min_kappa or vs_consensus.agreement < min_agreement:
-            mc.reason = f"vs consensus: κ {vs_consensus.kappa}, agreement {vs_consensus.agreement:.0%}"
+        elif vs_consensus.weighted_kappa < min_kappa or vs_consensus.agreement < min_agreement:
+            mc.reason = (
+                f"vs consensus: κw {vs_consensus.weighted_kappa} (κ {vs_consensus.kappa}), "
+                f"agreement {vs_consensus.agreement:.0%}"
+            )
         else:
             mc.gates = True
-            mc.reason = f"κ ≥ {min_kappa} and agreement ≥ {min_agreement:.0%} against the testers' consensus"
+            mc.reason = f"κw ≥ {min_kappa} and agreement ≥ {min_agreement:.0%} against the testers' consensus"
         out.append(mc)
     return out
 
 
 def render(results: list[MetricCalibration]) -> str:
-    lines = ["Judge calibration (agreement · Cohen's κ · quadratic-weighted κ · traces)"]
+    lines = ["Judge calibration (agreement · Cohen's κ · quadratic-weighted κ · 95% CI · traces)"]
     for mc in results:
         lines.append(f"\n{mc.metric}: {'GATES' if mc.gates else 'advisory'} — {mc.reason}")
         for p in mc.pairs:
+            ci = f" [{p.weighted_kappa_ci[0]:.2f}..{p.weighted_kappa_ci[1]:.2f}]" if p.weighted_kappa_ci else ""
             lines.append(
-                f"  {p.raters[0]:>6} vs {p.raters[1]:<6} {p.agreement:6.0%}  κ {p.kappa:5.2f}  κw {p.weighted_kappa:5.2f}  n {p.n}"
+                f"  {p.raters[0]:>6} vs {p.raters[1]:<6} {p.agreement:6.0%}  κ {p.kappa:5.2f}  κw {p.weighted_kappa:5.2f}{ci}  n {p.n}"
             )
     return "\n".join(lines)
 

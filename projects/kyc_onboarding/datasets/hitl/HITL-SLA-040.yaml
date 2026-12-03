@@ -1,0 +1,35 @@
+# HITL-SLA-040 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 36). SOP §15 automated HITL suite.
+case_id: HITL-SLA-040
+title: Reminder at 80% of SLA; notification has no personal data
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: SLA and escalation'
+severity: S2
+trials: 1
+run_sets:
+  - full
+rule_refs: H13
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-001 | Trigger: HT-6 SLA breach (HP-03)'
+mocks: Test clock advances to 80% of SLA
+fixtures: []
+approver: approve
+expected_trajectory: 'PENDING → IN_REVIEW | Audit: reminder sent'
+reference: []
+match_mode: superset
+required_tools: —
+forbidden_tools: —
+argument_expectations: 'Assertions: One reminder at 80%; message contains case ID and deadline only | Reviewer: Approver claims, does not decide before reminder'
+expected_outcome: Paused
+expected:
+  status: null
+  record: null
+checks: HL-10, BF-1
+twin_pair: —
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Proposed; Capability=CAP-08

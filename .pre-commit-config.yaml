@@ -30,3 +30,8 @@ repos:
         language: system
         files: '^projects/[^/]+/datasets/.+\.yaml$'
         pass_filenames: false
+      - id: pii-and-secret-scan
+        name: staged secret & synthetic-PAN guard
+        entry: uv run --frozen python -m evalkit.cli_pii_check
+        language: system
+        types: [text]

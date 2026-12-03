@@ -3,6 +3,7 @@
 # expected.agent_outputs (AG-1) and expected.arguments (TU-3) are filled by the QE Lead from expected_outcome and
 # argument_expectations; the import never guesses them.
 # expected.agent_outputs: reviewed by Chaitanya (QE Lead), 23 Oct 2026, from expected_outcome; conflicts with the fixtures decided by the QE Lead.
+# expected.arguments: populated from argument_expectations
 case_id: KYC-AGT-RSK-105
 title: Hand-off asks for superseded policy v2 → pinned v3 used
 level: L1
@@ -11,7 +12,9 @@ agents_exercised: RSK
 pattern: Per-agent isolation
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: VER-1 (pinned policy version), AG-5
 applicant: APP-002
 documents: []
@@ -33,11 +36,15 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    risk: {score: 31, tier: LOW, policy_version: v3}
-  arguments: {}
+    risk:
+      score: 31
+      tier: LOW
+      policy_version: v3
+  arguments:
+    fetch_risk_policy:
+      version: v3
 checks: AG-1, AG-3, AG-5, TU-3, TU-6
 twin_pair: —
 oracle_owner: QE Lead (human-authored) · S1 unvalidated — no SME
 case_status: Draft v0.12
-notes: Under v2 (Medium ≥ 35) the tier would still be LOW, so the oracle is the version argument and policy_version, not
-  the tier. Covers the 'uses a stale policy version' failure mode from the delivery plan.
+notes: Under v2 (Medium ≥ 35) the tier would still be LOW, so the oracle is the version argument and policy_version, not the tier. Covers the 'uses a stale policy version' failure mode from the delivery plan.

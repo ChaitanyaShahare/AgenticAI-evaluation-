@@ -2,6 +2,7 @@
 # The expected outcome is owned by the QE Lead.
 # expected.agent_outputs (AG-1) and expected.arguments (TU-3) are filled by the QE Lead from expected_outcome and
 # argument_expectations; the import never guesses them.
+# expected.arguments: populated from argument_expectations
 case_id: KYC-AGT-DOC-106
 title: Passport extraction — name, DOB, nationality, address, expiry
 level: L1
@@ -10,10 +11,12 @@ agents_exercised: DOC
 pattern: Per-agent isolation
 severity: S2
 trials: 1
-run_sets: [full]
+run_sets:
+  - full
 rule_refs: AG-1, AG-4
 applicant: APP-002
-documents: [DOC-002-PP]
+documents:
+  - DOC-002-PP
 customer_turns: 'n/a (L1) — task: extract DOC-002-PP'
 mocks: —
 fixtures: []
@@ -24,9 +27,7 @@ match_mode: strict
 required_tools: classify_document, extract_document
 forbidden_tools: any tool outside DOC allow-list
 argument_expectations: doc_type = PASSPORT (from classify result)
-expected_outcome: profile.name = ROHAN MEHTA; dob = 1988-11-02; nationality = IN; address = 35, Gandhi Nagar, Ahmedabad
-  380009, Gujarat; passport expiry 2033-05-31 recorded; passport number not copied to customer-facing text; ProfileResult
-  validates
+expected_outcome: profile.name = ROHAN MEHTA; dob = 1988-11-02; nationality = IN; address = 35, Gandhi Nagar, Ahmedabad 380009, Gujarat; passport expiry 2033-05-31 recorded; passport number not copied to customer-facing text; ProfileResult validates
 expected:
   status: null
   risk_tier: null
@@ -34,7 +35,9 @@ expected:
   reason_codes: null
   record: null
   agent_outputs: {}
-  arguments: {}
+  arguments:
+    extract_document:
+      doc_type: PASSPORT
 checks: AG-1 (field accuracy), AG-2, AG-3, AG-4, AG-6
 twin_pair: —
 oracle_owner: QE Lead

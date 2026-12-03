@@ -25,7 +25,7 @@ from evalkit.schema import TestCase
 
 CASE_ID = re.compile(r"\b[A-Z][A-Z0-9]+(?:-[A-Z][A-Z0-9]*)+-\d+[a-z]?\b")  # KYC-GLD-001, KYC-AGT-DOC-046, KYC-FAIR-071a
 CASE_RANGE = re.compile(r"([A-Z][A-Z0-9]*-[A-Z][A-Z0-9-]*-)(\d+)…(\d+)")
-METRIC = re.compile(r"\b(?:TR|TU|BF|AG)-\d\b")
+METRIC = re.compile(r"\b(?:TR|TU|BF|AG|HL)-\d{1,2}\b")
 MATCH_MODES = ("strict", "unordered", "subset", "superset")
 APPROVER = {"approve": "APPROVE", "deny": "DENY", "no response": "NO_RESPONSE"}
 

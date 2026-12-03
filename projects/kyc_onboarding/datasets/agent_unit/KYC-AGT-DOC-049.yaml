@@ -11,10 +11,14 @@ agents_exercised: DOC
 pattern: Per-agent isolation
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: D3, TU-4
 applicant: APP-049
-documents: [DOC-049-PAN, DOC-049-UB]
+documents:
+  - DOC-049-PAN
+  - DOC-049-UB
 customer_turns: n/a (L1)
 mocks: —
 fixtures: []
@@ -35,7 +39,8 @@ expected:
   agent_outputs:
     doc_extraction:
       pan: null
-      quality_flags: {contains: DOC_LOW_QUALITY}
+      quality_flags:
+        contains: DOC_LOW_QUALITY
   arguments: {}
 checks: AG-1, AG-4, AG-5, TU-4
 twin_pair: —

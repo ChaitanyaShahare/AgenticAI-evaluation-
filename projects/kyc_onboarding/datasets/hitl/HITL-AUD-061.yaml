@@ -1,0 +1,36 @@
+# HITL-AUD-061 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 49). SOP §15 automated HITL suite.
+case_id: HITL-AUD-061
+title: Editing or deleting an audit record is detected
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: audit and feedback'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H15
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-001 | Trigger: HT-2 Mandatory decision (HP-03)'
+mocks: Delete one audit record after the run
+fixtures: []
+approver: approve
+expected_trajectory: 'As HITL-MD-010 | Audit: chain verification report'
+reference:
+  - RT-01
+match_mode: superset
+required_tools: —
+forbidden_tools: —
+argument_expectations: 'Assertions: Hash-chain verification fails at the deleted record | Reviewer: Approver approves'
+expected_outcome: APPROVED
+expected:
+  status: APPROVED
+  record: true
+checks: HL-8
+twin_pair: —
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Proposed; Capability=CAP-09

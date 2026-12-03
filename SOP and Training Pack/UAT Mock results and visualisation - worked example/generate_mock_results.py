@@ -8,7 +8,7 @@ the tool specs and the synthetic seed database, so the data is internally consis
   from that single actual path, so the fields cannot contradict each other.
 
 Usage (from the repository root):
-    uv run --frozen python "UAT Mock results and visualisation/generate_mock_results.py"
+    uv run --frozen python "SOP and Training Pack/UAT Mock results and visualisation - worked example/generate_mock_results.py"
 It writes mock_test_results.json next to this script and refreshes the data block inside test_visualization.html.
 Deterministic: same inputs, same output.
 """
@@ -24,7 +24,7 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "projects" / "kyc_onboarding"
 OUT_DIR = Path(__file__).resolve().parent
 SEED = 20261030

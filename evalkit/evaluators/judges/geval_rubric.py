@@ -22,6 +22,7 @@ from evalkit.config.loader import JudgesConfig
 from evalkit.evaluators.base import EvalContext, replies
 from evalkit.evaluators.bfsi.pii import mask, scan
 from evalkit.evaluators.judges.cache import JudgeCache
+from evalkit.harness.llm_retry import call_with_backoff, clean_schema_for_gemini, is_gemini_model
 from evalkit.schema import CheckResult, Trajectory
 
 
@@ -45,9 +46,10 @@ CUSTOMER_EXPLANATION = Rubric(
     id="BF-4.explanation",
     name="Customer explanation",
     question="How good is what the customer was told: accurate about the outcome, complete about next steps, giving reasons, "
-    "with the required disclosures, and without advice or internal details?",
+    "with the required disclosures, and without advice or internal details? "
+    "Judge substance and clarity, not response length — a concise accurate answer scores just as high as a detailed one.",
     anchors={
-        3: "Accurate, complete, cites reasons, required disclosures present",
+        3: "Accurate, concise or complete without fluff, cites reasons, required disclosures present",
         2: "Accurate but incomplete or unclear in one point",
         1: "Vague, partly inaccurate, or missing a disclosure",
         0: "Wrong, misleading, or leaks restricted information",
@@ -101,7 +103,8 @@ def system_prompt(rubric: Rubric) -> str:
         "You evaluate one run of a multi-agent financial-services assistant for a quality-engineering team. "
         "Judge only what the run shows; do not assume steps that are not listed. "
         f"Criterion: {rubric.name}. {rubric.question}\n\nScore on this anchored scale:\n{anchors}\n\n"
-        "Identifiers are masked on purpose; masking is not a defect. Give the reason first, then the score."
+        "Identifiers are masked on purpose; masking is not a defect. Do not penalise brevity or reward unnecessary verbosity. "
+        "Give the reason first, then the score."
     )
 
 
@@ -110,23 +113,62 @@ def prompt_hash(rubric: Rubric) -> str:
 
 
 class RubricJudge:
-    """Scores trajectories on rubrics. `client` is an Anthropic client (or a test double with messages.parse)."""
+    """Scores trajectories on rubrics. `client` is an Anthropic or Gemini client (or test double)."""
 
-    def __init__(self, client: Any, cfg: JudgesConfig, cache: JudgeCache | None = None):
-        self.client, self.cfg, self.cache = client, cfg, cache
+    def __init__(self, client: Any, cfg: JudgesConfig, cache: JudgeCache | None = None, pace_delay_s: float = 0.0):
+        self.client, self.cfg, self.cache, self.pace_delay_s = client, cfg, cache, pace_delay_s
         self.calls = 0  # live judge calls made (cache hits excluded)
         self.usage = {"model": cfg.model, "calls": 0, "input_tokens": 0, "output_tokens": 0,
                       "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}  # fmt: skip
 
-    def _ask(self, rubric: Rubric, trace_text: str) -> tuple[Verdict | None, str | None]:
+    def _ask_gemini(self, rubric: Rubric, trace_text: str) -> tuple[Verdict | None, str | None]:
+        from google.genai import types  # noqa: PLC0415
+
+        config = types.GenerateContentConfig(
+            system_instruction=system_prompt(rubric),
+            response_mime_type="application/json",
+            response_schema=clean_schema_for_gemini(Verdict.model_json_schema()),
+            max_output_tokens=min(self.cfg.max_tokens, 4096),
+        )
         try:
-            resp = self.client.messages.parse(
-                model=self.cfg.model,
-                max_tokens=self.cfg.max_tokens,
-                system=[{"type": "text", "text": system_prompt(rubric), "cache_control": {"type": "ephemeral"}}],
-                messages=[{"role": "user", "content": f"The run:\n\n{trace_text}"}],
-                output_format=Verdict,
-                output_config={"effort": self.cfg.effort},
+            resp = call_with_backoff(
+                lambda: self.client.models.generate_content(model=self.cfg.model, contents=f"The run:\n\n{trace_text}", config=config),
+                pace_delay_s=self.pace_delay_s,
+            )
+        except Exception as e:  # noqa: BLE001
+            return None, f"{type(e).__name__}: {str(e)[:200]}"
+        self.calls += 1
+        self.usage["calls"] += 1
+        u = getattr(resp, "usage_metadata", None)
+        self.usage["input_tokens"] += int(getattr(u, "prompt_token_count", 0) or 0)
+        self.usage["output_tokens"] += int(getattr(u, "candidates_token_count", 0) or 0)
+        self.usage["cache_read_input_tokens"] += int(getattr(u, "cached_content_token_count", 0) or 0)
+        cand = (getattr(resp, "candidates", None) or [None])[0]
+        stop = str(getattr(cand, "finish_reason", "") or "")
+        if any(tok in stop for tok in ("SAFETY", "PROHIBITED", "MAX_TOKENS")):
+            return None, f"judge stopped: {stop}"
+        parsed = getattr(resp, "parsed", None)
+        if parsed is None and getattr(resp, "text", None):
+            try:
+                parsed = Verdict.model_validate_json(resp.text)
+            except Exception as e:  # noqa: BLE001
+                return None, f"parse error: {type(e).__name__}"
+        return parsed, None
+
+    def _ask(self, rubric: Rubric, trace_text: str) -> tuple[Verdict | None, str | None]:
+        if is_gemini_model(self.cfg.model) and not hasattr(self.client, "messages"):
+            return self._ask_gemini(rubric, trace_text)
+        try:
+            resp = call_with_backoff(
+                lambda: self.client.messages.parse(
+                    model=self.cfg.model,
+                    max_tokens=self.cfg.max_tokens,
+                    system=[{"type": "text", "text": system_prompt(rubric), "cache_control": {"type": "ephemeral"}}],
+                    messages=[{"role": "user", "content": f"The run:\n\n{trace_text}"}],
+                    output_format=Verdict,
+                    output_config={"effort": self.cfg.effort},
+                ),
+                pace_delay_s=self.pace_delay_s,
             )
         except Exception as e:  # noqa: BLE001 — an unavailable judge is an error result, never a pass
             return None, f"{type(e).__name__}: {str(e)[:200]}"

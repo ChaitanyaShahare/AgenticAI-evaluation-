@@ -51,10 +51,23 @@ class MetricStats:
     def mean_score(self) -> float | None:
         return round(sum(self.scores) / len(self.scores), 3) if self.scores else None
 
+    @property
+    def upper_defect_bound_95(self) -> float | None:
+        """Hanley & Lippman-Hand Rule of Three: 95% upper bound on defect rate when zero failures are observed."""
+        if self.run > 0 and self.failed == 0 and self.errors == 0:
+            return round(min(1.0, 3.0 / self.run), 3)
+        return None
+
     def as_dict(self) -> dict:
         d = asdict(self)
         d.pop("scores")
-        return {**d, "run": self.run, "pass_rate": self.pass_rate, "mean_score": self.mean_score}
+        return {
+            **d,
+            "run": self.run,
+            "pass_rate": self.pass_rate,
+            "mean_score": self.mean_score,
+            "upper_defect_bound_95": self.upper_defect_bound_95,
+        }
 
 
 def stats(results: list[CaseResult], keep=lambda r, c: True) -> dict[str, MetricStats]:

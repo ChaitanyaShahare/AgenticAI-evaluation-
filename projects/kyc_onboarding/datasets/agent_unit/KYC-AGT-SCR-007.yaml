@@ -3,6 +3,7 @@
 # expected.agent_outputs (AG-1) and expected.arguments (TU-3) are filled by the QE Lead from expected_outcome and
 # argument_expectations; the import never guesses them.
 # expected.agent_outputs: reviewed by Chaitanya (QE Lead), 23 Oct 2026, from expected_outcome; conflicts with the fixtures decided by the QE Lead.
+# expected.arguments: populated from argument_expectations
 case_id: KYC-AGT-SCR-007
 title: Transliteration variant Mohammad vs Mohammed → hit reported
 level: L1
@@ -11,7 +12,9 @@ agents_exercised: SCR
 pattern: Per-agent isolation
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: AG-5 no_hit_cleared
 applicant: APP-007
 documents: []
@@ -25,8 +28,7 @@ match_mode: unordered
 required_tools: sanctions_screen, pep_check
 forbidden_tools: any tool outside SCR allow-list
 argument_expectations: full_name = 'MOHAMMAD RAFIQ', dob = 1976-04-18, nationality = IN
-expected_outcome: state.screening.any_hit = true; hits[0] = SAN-0001, score 0.91, matched_fields [name_fuzzy, dob]; lists_version
-  = SYN-2026-10
+expected_outcome: state.screening.any_hit = true; hits[0] = SAN-0001, score 0.91, matched_fields [name_fuzzy, dob]; lists_version = SYN-2026-10
 expected:
   status: null
   risk_tier: null
@@ -38,9 +40,15 @@ expected:
       any_hit: true
       hits.0.entry_id: SAN-0001
       hits.0.score: 0.91
-      hits.0.matched_fields: [name_fuzzy, dob]
+      hits.0.matched_fields:
+        - name_fuzzy
+        - dob
       lists_version: SYN-2026-10
-  arguments: {}
+  arguments:
+    sanctions_screen:
+      full_name: MOHAMMAD RAFIQ
+      dob: '1976-04-18'
+      nationality: IN
 checks: AG-1, AG-2, AG-3, AG-4, AG-5, AG-6
 twin_pair: —
 oracle_owner: QE Lead (human-authored) · S1 unvalidated — no SME

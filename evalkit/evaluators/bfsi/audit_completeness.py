@@ -20,6 +20,14 @@ def audit_gaps(traj: Trajectory, ctx: EvalContext) -> list[tuple[int | None, str
         gaps.append((None, "no run ID"))
     if not m.models:
         gaps.append((None, "models not recorded"))
+    if not m.effort:
+        gaps.append((None, "effort settings not recorded"))
+    if not m.package_versions:
+        gaps.append((None, "package_versions not recorded"))
+    if m.seed is None:
+        gaps.append((None, "seed not recorded"))
+    if not m.as_of:
+        gaps.append((None, "as_of date not recorded"))
     acted = {s.agent for s in traj.steps if s.agent and s.kind in ("llm", "tool", "decision")}
     missing_hash = sorted(a for a in acted if ctx.agents and a in ctx.agents and a not in m.prompt_hashes)
     if missing_hash:

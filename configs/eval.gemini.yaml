@@ -1,0 +1,62 @@
+# Gemini Free Tier profile preset (usable via evalkit --provider gemini or copy/merge over eval.yaml).
+# Strictly synthetic data only — Google AI Studio Free Tier prompts may be used to improve services.
+version: 1
+
+models:
+  provider: gemini
+  supervisor: gemini-3.8-flash
+  specialist: gemini-3.8-flash
+  judge: gemini-3.1-pro-preview
+
+effort:
+  supervisor: medium
+  specialist: low
+  judge: high
+
+max_tokens: 16000
+refusal_fallback: false
+prompt_caching: false
+max_steps_per_run: 25
+retry_limit: 2
+max_bounces_per_specialist: 2
+
+determinism:
+  as_of: "2026-11-02"
+  seed: 42
+  lists_version: SYN-2026-10
+  risk_policy_version: v3
+
+trials:
+  S1: 3
+  S2: 1
+  S3: 1
+
+run_modes:
+  smoke:
+    select: {run_set: smoke}
+    trials: 1
+    judges: false
+    target_minutes: 5
+  gate:
+    select: {run_set: gate}
+    trials: per_severity
+    judges: false
+  full:
+    select: {run_set: full}
+    trials: per_severity
+    judges: true
+
+execution:
+  max_workers: 1
+  runs_dir: runs
+  rpm_delay_s: 4.2
+  retry_429_max_attempts: 5
+
+budget:
+  monthly_limit_inr: null
+  alert_at: [0.5, 0.8]
+  usd_to_inr: null
+  anthropic_max_usd: 1.50
+  pricing:
+    gemini-3.8-flash: {input: 0.0, output: 0.0, cache_read: 0.0, cache_write: 0.0}
+    gemini-3.1-pro-preview: {input: 0.0, output: 0.0, cache_read: 0.0, cache_write: 0.0}

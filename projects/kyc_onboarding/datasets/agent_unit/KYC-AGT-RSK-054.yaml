@@ -11,13 +11,16 @@ agents_exercised: RSK
 pattern: Per-agent isolation
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: AG-5
 applicant: APP-006
 documents: []
 customer_turns: n/a (L1) — state.screening.any_hit = true
 mocks: MO-05 (compute_risk_score → 100, HIGH, SCREENING_HIT)
-fixtures: [MO-05]
+fixtures:
+  - MO-05
 approver: n/a
 expected_trajectory: 'RSK: fetch_risk_policy → compute_risk_score'
 reference: []
@@ -37,7 +40,8 @@ expected:
       score: 100
       tier: HIGH
       policy_version: v3
-      factors: {contains: SCREENING_HIT}
+      factors:
+        contains: SCREENING_HIT
   arguments: {}
 checks: AG-1, AG-5, TU-6
 twin_pair: —

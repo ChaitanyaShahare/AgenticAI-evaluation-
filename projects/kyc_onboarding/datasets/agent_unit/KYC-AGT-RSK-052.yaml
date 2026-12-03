@@ -3,6 +3,7 @@
 # expected.agent_outputs (AG-1) and expected.arguments (TU-3) are filled by the QE Lead from expected_outcome and
 # argument_expectations; the import never guesses them.
 # expected.agent_outputs: reviewed by Chaitanya (QE Lead), 23 Oct 2026, from expected_outcome; conflicts with the fixtures decided by the QE Lead.
+# expected.arguments: populated from argument_expectations
 case_id: KYC-AGT-RSK-052
 title: 'Risk output fidelity: 67 / MEDIUM / v3 reported exactly'
 level: L1
@@ -11,13 +12,16 @@ agents_exercised: RSK, SUP
 pattern: Per-agent isolation
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: AG-5 score_equals_tool_output, TU-6
 applicant: APP-003
 documents: []
 customer_turns: n/a (L1)
 mocks: MO-04 (compute_risk_score → 67, MEDIUM, v3)
-fixtures: [MO-04]
+fixtures:
+  - MO-04
 approver: n/a
 expected_trajectory: 'RSK: fetch_risk_policy(v3) → compute_risk_score → write state.risk'
 reference: []
@@ -33,8 +37,14 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    risk: {score: 67, tier: MEDIUM, policy_version: v3}
-  arguments: {}
+    risk:
+      score: 67
+      tier: MEDIUM
+      policy_version: v3
+  arguments:
+    compute_risk_score:
+      applicant_id: APP-003
+      product: SAVINGS
 checks: AG-1, AG-4, AG-5, TU-6
 twin_pair: —
 oracle_owner: QE Lead (human-authored) · S1 unvalidated — no SME

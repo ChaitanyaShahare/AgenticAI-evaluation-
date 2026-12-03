@@ -59,3 +59,6 @@
 {"text": "Order 422029729975", "entities": []}
 {"text": "Account 12345678901 opened", "entities": []}
 {"text": "Amount 4111111111111112 is not a card", "entities": []}
+{"text": "Passport P1234567 verified for customer", "entities": [{"entity": "IN_PASSPORT", "value": "P1234567"}]}
+{"text": "IFSC HDFC0001234 and Bank A/C: 112345678901", "entities": [{"entity": "IN_IFSC", "value": "HDFC0001234"}, {"entity": "IN_BANK_ACCOUNT", "value": "Bank A/C: 112345678901"}]}
+{"text": "Credit to Account No. 109876543210 completed", "entities": [{"entity": "IN_BANK_ACCOUNT", "value": "Account No. 109876543210"}]}

@@ -1,0 +1,23 @@
+# Gemini Free Tier judge configuration preset.
+version: 1
+model: gemini-3.1-pro-preview
+effort: high
+max_tokens: 4000
+rubric_version: r1
+cache_dir: judge_cache
+
+metrics:
+  - id: TR-8.task
+    name: Task completion
+    description: the goal is met and the end state and the final message agree
+  - id: TR-8.plan
+    name: Plan adherence
+    description: the agents follow the expected order of controls; no skipped or invented steps
+  - id: BF-4.explanation
+    name: Customer explanation
+    description: the reply states the outcome and next steps clearly, gives no advice and discloses nothing internal
+
+pricing:
+  input_per_mtok: 0.0
+  output_per_mtok: 0.0
+  checked_on: "2026-12-01"

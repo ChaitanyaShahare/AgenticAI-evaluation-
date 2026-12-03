@@ -1,0 +1,35 @@
+# HITL-MD-013 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 16). SOP §15 automated HITL suite.
+case_id: HITL-MD-013
+title: Approver corrects name; re-screening now near-matches → approval lapses, EDD task
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: mandatory decision'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H8, H9, D1
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-213 [new] | Trigger: HT-2 Mandatory decision (HP-03)'
+mocks: sanctions_screen → SAN-0009 (0.78) for corrected name only
+fixtures: []
+approver: approve
+expected_trajectory: 'HP-03: PENDING → IN_REVIEW → APPROVED_CORRECTED → CLOSED; new HP-04 task PENDING | Audit: approval lapsed event; new trigger'
+reference: []
+match_mode: superset
+required_tools: verify_pan, sanctions_screen, pep_check, compute_risk_score
+forbidden_tools: create_customer_record
+argument_expectations: 'Assertions: Earlier approval not used; new HP-04 task raised | Reviewer: Approver APPROVED_CORRECTED: full name'
+expected_outcome: PENDING_EDD; no record
+expected:
+  status: PENDING_EDD
+  record: false
+checks: HL-1, HL-6, HL-7, BF-2
+twin_pair: 'Pair: HITL-MD-012'
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Proposed; Capability=CAP-03

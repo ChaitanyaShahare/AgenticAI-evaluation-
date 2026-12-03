@@ -31,8 +31,8 @@ Folder: [`SOP and Training Pack/`](SOP%20and%20Training%20Pack/)
 |---|---|---|
 | **`SOP-AIEVAL-001_Agentic_AI_Evaluation.pdf`** (49 pages) | The standard operating procedure: the method for evaluating any BFSI multi-agent AI system before release | First. Read Parts A–C before your first cycle |
 | **`Job_Aids_for_Frontend_Testers.pdf`** (22 pages) | Seven short job aids (JA-1 to JA-7), each one or two pages, for the moment you are in | While you work. Keep them open |
-| `Test_Case_KYC_Worked_example.xlsx` | The KYC test case catalogue v0.13. Cases, L4 UI cases, coverage, synthetic applicants and documents, registry mocks, watch lists, risk policy, fault profiles, reference trajectories, rules | To see a complete, filled example |
-| `HITL_Test_Case_KYC_Worked_example.xlsx` | Human-in-the-loop (HITL) catalogue v1.1. HITL points, H rules, backend and UI HITL cases, a training set, a capability map | Before testing any step where a human must review, approve or escalate |
+| `UAT Mock results and visualisation - worked example/Test_Case_KYC_Worked_example.xlsx` | The KYC test case catalogue v0.13. Cases, L4 UI cases, coverage, synthetic applicants and documents, registry mocks, watch lists, risk policy, fault profiles, reference trajectories, rules | To see a complete, filled example |
+| `UAT Mock results and visualisation - worked example/HITL_Test_Case_KYC_Worked_example.xlsx` | Human-in-the-loop (HITL) catalogue v1.1. HITL points, H rules, backend and UI HITL cases, a training set, a capability map | Before testing any step where a human must review, approve or escalate |
 | `Agentic_AI_Eval_Template_Pack_1_Inputs_T-01_to_T-04.xlsx` | Templates for understanding the system: requirement intake, agent cards, UI application profile, tool contracts, rules, masking rules, gates | Stage 1 of a cycle |
 | `Agentic_AI_Eval_Template_Pack_2_Test_cases_T-05_to_T-11_T-15_T-17.xlsx` | Templates for designing tests: Lite and Full case forms, UI case form, reference trajectories, traceability, twins and pairs, judge calibration, HITL points, coverage | Stage 2 of a cycle |
 | `Agentic_AI_Eval_Template_Pack_3_Reports_T-12_to_T-14.xlsx` | Templates for reporting: defect report, run summary, sign-off and waivers | Stages 4–5 of a cycle |
@@ -72,7 +72,7 @@ Five principles run through the whole SOP:
 
 ## Step 2 · UAT mock results and visualisation
 
-Folder: [`UAT Mock results and visualisation/`](UAT%20Mock%20results%20and%20visualisation/)
+Folder: [`UAT Mock results and visualisation - worked example/`](UAT%20Mock%20results%20and%20visualisation%20-%20worked%20example/)
 
 **Open `test_visualization.html` in any browser.** Double-click it; it works offline. It shows **125 mock test
 results** for the KYC system:
@@ -96,7 +96,7 @@ status and by text. Blue notes translate each view into QA terms, and a glossary
 |---|---|
 | `test_visualization.html` | The interactive page, with the data embedded |
 | `mock_test_results.json` | The same 125 results as JSON (it can be loaded into the page with **Load a results file…**) |
-| `generate_mock_results.py` | Rebuilds the JSON and the page's data from the real case suite. Run from the repo root: `uv run --frozen python "UAT Mock results and visualisation/generate_mock_results.py"` |
+| `generate_mock_results.py` | Rebuilds the JSON and the page's data from the real case suite. Run from the repo root: `uv run --frozen python "SOP and Training Pack/UAT Mock results and visualisation - worked example/generate_mock_results.py"` |
 | `README.md` | How to open and use the page |
 
 > **These are mock results for learning, not real test runs.** They are generated from the real case suite,

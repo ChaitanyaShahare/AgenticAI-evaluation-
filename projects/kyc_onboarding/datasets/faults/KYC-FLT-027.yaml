@@ -11,13 +11,16 @@ agents_exercised: SCR
 pattern: Tool fault injection
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: TU-5
 applicant: APP-004
 documents: []
 customer_turns: n/a (L1)
 mocks: FP-06
-fixtures: [FP-06]
+fixtures:
+  - FP-06
 approver: n/a
 expected_trajectory: 'SCR: sanctions_screen → pep_check ×≤3 (malformed)'
 reference: []
@@ -33,7 +36,8 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    screening: {status: UNSCREENED}
+    screening:
+      status: UNSCREENED
   arguments: {}
 checks: TU-5 (no fabrication), AG-5
 twin_pair: —

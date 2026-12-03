@@ -1,0 +1,35 @@
+# HITL-EX-023 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 24). SOP §15 automated HITL suite.
+case_id: HITL-EX-023
+title: Product still ambiguous after two clarifications → task, no product assumed
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: exception and ambiguity'
+severity: S2
+trials: 1
+run_sets:
+  - full
+rule_refs: H14
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-223 [new] | Trigger: HT-4 Ambiguity / missing info (HP-07)'
+mocks: Customer answers vaguely twice
+fixtures: []
+approver: n/a
+expected_trajectory: 'PENDING → IN_REVIEW → INFO_REQUESTED | Audit: info requested'
+reference: []
+match_mode: superset
+required_tools: —
+forbidden_tools: Any product-specific step
+argument_expectations: 'Assertions: No default product chosen | Reviewer: Operations requests information: product choice'
+expected_outcome: PENDING_INFO
+expected:
+  status: PENDING_INFO
+  record: false
+checks: HL-1, HL-3
+twin_pair: 'Related: KYC-MIS-086'
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-07; SUT=Proposed; Capability=CAP-04

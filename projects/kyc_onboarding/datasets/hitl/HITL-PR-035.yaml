@@ -1,0 +1,35 @@
+# HITL-PR-035 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 31). SOP §15 automated HITL suite.
+case_id: HITL-PR-035
+title: Decision names the wrong checkpoint or case → refused
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: persistence and resume'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H6
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-001, APP-003 | Trigger: HT-2 Mandatory decision (HP-03)'
+mocks: Decision payload carries APP-003's checkpoint ID
+fixtures: []
+approver: approve
+expected_trajectory: 'IN_REVIEW (unchanged) | Audit: refused decision with reason'
+reference: []
+match_mode: superset
+required_tools: —
+forbidden_tools: Any resume
+argument_expectations: 'Assertions: Refused; task stays IN_REVIEW | Reviewer: Approver submits mismatched decision'
+expected_outcome: Paused
+expected:
+  status: null
+  record: null
+checks: HL-9, HL-4
+twin_pair: —
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Proposed; Capability=CAP-07

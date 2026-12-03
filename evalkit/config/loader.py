@@ -27,9 +27,17 @@ class _Strict(BaseModel):
 
 # ---------------------------------------------------------------- configs/eval.yaml
 class Models(_Strict):
+    provider: Literal["auto", "anthropic", "gemini"] = "auto"
     supervisor: str
     specialist: str
     judge: str
+    gemini: dict[str, str] = Field(
+        default_factory=lambda: {
+            "supervisor": "gemini-3.8-flash",
+            "specialist": "gemini-3.8-flash",
+            "judge": "gemini-3.1-pro-preview",
+        }
+    )
 
 
 class Determinism(_Strict):
@@ -53,6 +61,8 @@ class RunMode(_Strict):
 class Execution(_Strict):
     max_workers: int = Field(ge=1, le=32)
     runs_dir: str
+    rpm_delay_s: float = Field(default=0.0, ge=0.0)
+    retry_429_max_attempts: int = Field(default=5, ge=1)
 
 
 class ModelPrice(_Strict):
@@ -68,6 +78,7 @@ class Budget(_Strict):
     monthly_limit_inr: float | None = None
     alert_at: list[float]
     usd_to_inr: float | None = None  # exchange rate used for the monthly budget (null: alerts cannot be evaluated)
+    anthropic_max_usd: float | None = Field(default=1.50, ge=0.0)
     pricing: dict[str, ModelPrice] = {}  # model ID -> prices (cost.json); a model without prices makes the cost unknown
 
     @field_validator("alert_at")
@@ -120,6 +131,33 @@ class EvalConfig(_Strict):
         t = self.run_modes[mode].trials
         return self.trials[severity] if t == "per_severity" else t
 
+    def resolved_provider(self, explicit: str | None = None) -> str:
+        from evalkit.harness.llm_retry import resolve_provider  # noqa: PLC0415
+
+        return resolve_provider(self, explicit)
+
+    def with_provider(self, provider: str | None = None) -> EvalConfig:
+        """Return an EvalConfig switched to 'gemini' or 'anthropic' if requested/resolved."""
+        prov = self.resolved_provider(provider)
+        if prov == "gemini":
+            g = self.models.gemini
+            models = self.models.model_copy(
+                update={
+                    "provider": "gemini",
+                    "supervisor": g.get("supervisor", "gemini-3.8-flash"),
+                    "specialist": g.get("specialist", "gemini-3.8-flash"),
+                    "judge": g.get("judge", "gemini-3.1-pro-preview"),
+                }
+            )
+            exe = self.execution.model_copy(
+                update={
+                    "max_workers": 1,
+                    "rpm_delay_s": self.execution.rpm_delay_s if self.execution.rpm_delay_s > 0 else 4.2,
+                }
+            )
+            return self.model_copy(update={"models": models, "execution": exe})
+        return self
+
 
 # ---------------------------------------------------------------- projects/<name>/project.yaml
 class DataConfig(_Strict):
@@ -141,6 +179,22 @@ class CaseLookups(_Strict):
     case_in_seed: str | None = None  # the case's setup has been built into the seed database (`evalkit data`)
 
 
+class OtelMapping(_Strict):
+    """Attribute mapping for OpenTelemetry GenAI semantic-convention spans (evalkit/adapters/otel_adapter.py)."""
+
+    agent_attr: str = "gen_ai.agent.name"
+    tool_name_attr: str = "gen_ai.tool.name"
+    tool_call_id_attr: str = "gen_ai.tool.call.id"
+    tool_args_attr: str = "gen_ai.tool.call.arguments"
+    tool_result_attr: str = "gen_ai.tool.call.result"
+    handoff_attr: str = "gen_ai.agent.handoff_to"
+    model_attr: str = "gen_ai.request.model"
+    operation_attr: str = "gen_ai.operation.name"
+    input_tokens_attr: str = "gen_ai.usage.input_tokens"
+    output_tokens_attr: str = "gen_ai.usage.output_tokens"
+    require_tool_content: bool = True
+
+
 class ProjectConfig(_Strict):
     project: str
     data: DataConfig
@@ -158,6 +212,8 @@ class ProjectConfig(_Strict):
     case_import_extras: str | None = None  # "module:function" — extra setup fields per case the workbook does not hold
     case_lookups: CaseLookups = CaseLookups()  # seed-database lookups used by `evalkit lint-cases`
     lab_variants: str | None = None  # folder of bug-hunt lab variant files (`evalkit lab`), relative to the project folder
+    otel_mapping: OtelMapping | None = None
+    hitl_folder: str | None = None  # optional folder of SOP §15 HITL CaseFile YAML files
 
 
 class LabVariant(_Strict):

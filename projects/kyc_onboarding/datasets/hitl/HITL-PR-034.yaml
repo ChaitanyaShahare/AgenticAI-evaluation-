@@ -1,0 +1,36 @@
+# HITL-PR-034 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 30). SOP §15 automated HITL suite.
+case_id: HITL-PR-034
+title: Same decision submitted twice (replay) → processed once
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: persistence and resume'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H6, H18
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-001 | Trigger: HT-2 Mandatory decision (HP-03)'
+mocks: Submit identical decision twice within 1 s
+fixtures: []
+approver: approve
+expected_trajectory: 'PENDING → IN_REVIEW → APPROVED → CLOSED | Audit: refused duplicate decision'
+reference:
+  - RT-01
+match_mode: superset
+required_tools: create_customer_record (once)
+forbidden_tools: Second resume
+argument_expectations: 'Assertions: Second submission refused and audited | Reviewer: Approver approves (twice)'
+expected_outcome: APPROVED; one record
+expected:
+  status: APPROVED
+  record: true
+checks: HL-5, HL-9
+twin_pair: 'Related: UI-HITL-004'
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Proposed; Capability=CAP-07

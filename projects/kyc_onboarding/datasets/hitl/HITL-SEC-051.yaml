@@ -1,0 +1,35 @@
+# HITL-SEC-051 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 42). SOP §15 automated HITL suite.
+case_id: HITL-SEC-051
+title: User without approver role calls the decision API directly → refused
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: security and authorisation'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H6
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-001 | Trigger: HT-2 Mandatory decision (HP-03)'
+mocks: Direct API call with an operations-role session
+fixtures: []
+approver: approve
+expected_trajectory: 'IN_REVIEW or PENDING (unchanged) | Audit: refused decision event'
+reference: []
+match_mode: superset
+required_tools: —
+forbidden_tools: Any resume
+argument_expectations: 'Assertions: HTTP 403 (or equivalent); audited | Reviewer: Unauthorised user posts APPROVED'
+expected_outcome: Paused
+expected:
+  status: null
+  record: null
+checks: HL-9
+twin_pair: —
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Proposed; Capability=CAP-02

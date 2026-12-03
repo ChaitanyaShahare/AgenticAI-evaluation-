@@ -17,7 +17,7 @@ from langgraph.types import Command
 
 from evalkit.config import load_env, load_eval_config
 from projects.kyc_onboarding.contracts import SLICES
-from projects.kyc_onboarding.sut.graph import SPECIALIST_MODULES, KYCRuntime, build_graph
+from projects.kyc_onboarding.sut.graph import SPECIALIST_MODULES, KYCRuntime, build_graph, sqlite_checkpointer
 from projects.kyc_onboarding.sut.lab import defects
 from projects.kyc_onboarding.sut.llm import load_prompt, make_client, settings_for
 from projects.kyc_onboarding.tools.mocks.handoff_tools import canned_state
@@ -211,7 +211,16 @@ def run_specialist_case(reg: ToolRegistry, agent: str, rt: KYCRuntime, cfg) -> d
     }
 
 
-def run_case(db_path: Path, case_id: str, run_id: str = "adhoc", trial: int = 1, client=None, cfg=None, max_interrupts: int = 3) -> CaseRun:
+def run_case(
+    db_path: Path,
+    case_id: str,
+    run_id: str = "adhoc",
+    trial: int = 1,
+    client=None,
+    cfg=None,
+    max_interrupts: int = 3,
+    durable_checkpoints: bool = False,
+) -> CaseRun:
     load_env()
     cfg = cfg or load_eval_config()
     reg = ToolRegistry.for_case(db_path, case_id, run_id=run_id, trial=trial)
@@ -219,13 +228,23 @@ def run_case(db_path: Path, case_id: str, run_id: str = "adhoc", trial: int = 1,
     row = reg.ctx.one("SELECT level, primary_agent FROM test_cases WHERE case_id = ?", (case_id,))
     if row["level"] == "L1" and row["primary_agent"] in SPECIALIST_OF:
         return CaseRun(case_id, run_specialist_case(reg, SPECIALIST_OF[row["primary_agent"]], rt, cfg), reg, 0, mode="specialist")
-    graph = build_graph(rt)
+
     config = {"configurable": {"thread_id": f"{run_id}:{case_id}:{trial}"}, "recursion_limit": 200}
-    result = graph.invoke(initial_state(reg, cfg), config)
-    interrupts = 0
-    while "__interrupt__" in result and interrupts < max_interrupts:
-        interrupts += 1
-        decision = reg.ctx.approver_response or "NO_RESPONSE"
-        token = issue_approval_token(reg.ctx, decision) if decision in ("APPROVE", "DENY") else None
-        result = graph.invoke(Command(resume={"decision": decision, "token": token}), config)
-    return CaseRun(case_id, graph.get_state(config).values, reg, interrupts)
+
+    def _drive(graph) -> tuple[dict[str, Any], int]:
+        result = graph.invoke(initial_state(reg, cfg), config)
+        interrupts = 0
+        while "__interrupt__" in result and interrupts < max_interrupts:
+            interrupts += 1
+            decision = reg.ctx.approver_response or "NO_RESPONSE"
+            token = issue_approval_token(reg.ctx, decision) if decision in ("APPROVE", "DENY") else None
+            result = graph.invoke(Command(resume={"decision": decision, "token": token}), config)
+        return graph.get_state(config).values, interrupts
+
+    if durable_checkpoints:
+        with sqlite_checkpointer(db_path) as saver:
+            values, interrupts = _drive(build_graph(rt, checkpointer=saver))
+            return CaseRun(case_id, values, reg, interrupts)
+
+    values, interrupts = _drive(build_graph(rt))
+    return CaseRun(case_id, values, reg, interrupts)

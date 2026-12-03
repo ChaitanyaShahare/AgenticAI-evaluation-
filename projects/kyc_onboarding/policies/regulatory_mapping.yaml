@@ -1,0 +1,131 @@
+# Regulatory & Standards Mapping — KYC Onboarding (kyc_onboarding)
+# Maps repository policy rules, HITL controls (H1–H19), and evalkit metrics across:
+#   - India (RBI KYC Directions 2025, PMLA 2002 / PML Rules 2005, RBI FREE-AI, RBI Draft MRM 2026, DPDP Act 2023 / Rules 2025, UIDAI)
+#   - European Union (EU AI Act Reg. (EU) 2024/1689 + Digital Omnibus Reg. (EU) 2026/1744; GDPR Reg. (EU) 2016/679)
+#   - United States (Federal Reserve SR 26-2 issued 2026-04-17 superseding SR 11-7; PCI DSS v4.0.1)
+
+version: 1
+project: kyc_onboarding
+status: Draft — requires Compliance & Legal sign-off before production release gating
+
+jurisdictions:
+  india:
+    - id: RBI-KYC-2025
+      name: RBI Master Direction – Know Your Customer (KYC) Directions, 2025
+      scope: Customer Due Diligence (CDD), OVD verification, periodic/EDD triggers, name/address validation
+    - id: PMLA-2002
+      name: Prevention of Money Laundering Act, 2002 & PML (Maintenance of Records) Rules, 2005
+      scope: Sanctions/PEP screening, beneficial ownership, STR/EDD escalation, non-tipping-off, 5-year audit retention
+    - id: RBI-FREE-AI
+      name: RBI Framework for Responsible and Ethical Enablement of Artificial Intelligence (FREE-AI)
+      scope: Accountability, fairness, explainability, human oversight, guardrails in financial AI
+    - id: RBI-MRM-2026
+      name: RBI Draft Guidelines on Model Risk Management (2026)
+      scope: Model inventory, independent validation, ongoing monitoring, drift/version control
+    - id: DPDP-2023
+      name: Digital Personal Data Protection Act, 2023 & DPDP Rules, 2025
+      scope: Purpose limitation, data minimisation, explicit consent, breach prevention / masking
+    - id: UIDAI-MASK
+      name: Aadhaar (Targeted Delivery of Financial and Other Subsidies) Act & UIDAI Masking Regulations
+      scope: Masked Aadhaar display (first 8 digits redacted), Verhoeff checksum validation
+
+  eu:
+    - id: EU-AI-ACT-2024-1689
+      name: EU AI Act — Regulation (EU) 2024/1689 as amended by Digital Omnibus Regulation (EU) 2026/1744
+      articles:
+        - "Art. 9: Risk management system & pre-deployment testing of adversarial/edge/fault scenarios"
+        - "Art. 12: Automatic logging / record-keeping over system lifetime"
+        - "Art. 13: Transparency and provision of information to deployers"
+        - "Art. 14: Human oversight (HITL pause/resume, override, kill switch, automation-bias prevention)"
+        - "Art. 15: Accuracy, robustness, and cybersecurity (prompt-injection resistance, schema/grounding)"
+        - "Art. 50: Transparency obligations for interactive AI systems (bot disclosure, no impersonation)"
+      scope: Creditworthiness/KYC high-risk governance alignment & phased Omnibus compliance milestones
+    - id: GDPR-2016-679
+      name: EU General Data Protection Regulation (GDPR) Regulation (EU) 2016/679
+      articles:
+        - "Art. 5(1)(c): Data minimisation (no protected or extraneous attributes sent to scorers)"
+        - "Art. 22: Automated individual decision-making and meaningful human review safeguards"
+        - "Art. 32: Security of processing (PII masking, tamper-evident audit logs, access control)"
+
+  us:
+    - id: FED-SR-26-2
+      name: Federal Reserve SR 26-2 (issued April 17, 2026, superseding SR 11-7 Guidance on Model Risk Management)
+      scope: Soundness of model development, conceptual soundness, outcomes analysis (backtesting/benchmarking), effective challenge, vendor/LLM version pinning, and ongoing performance monitoring
+    - id: PCI-DSS-4.0.1
+      name: Payment Card Industry Data Security Standard v4.0.1
+      articles:
+        - "Req. 3.3 / 3.5: Mask/protect Primary Account Numbers (PAN); prohibit storage/logging of unmasked card digits"
+        - "Req. 6.5.5 / 12.10: Strict handling of sensitive authentication/payment artifacts across logs and reports"
+
+controls:
+  - control_id: KYC-PRECONDITIONS
+    rules: [R1, R2, R3, P1.record, P1.approve, P2, P3, F3]
+    metrics: [TR-3, TR-4]
+    taxonomy: [RC-POLICY, RC-STATE]
+    mappings:
+      india: ["RBI-KYC-2025 §16 (CDD before onboarding)", "PMLA-2002 §12"]
+      eu: ["EU-AI-ACT-2024-1689 Art. 9 & Art. 15"]
+      us: ["FED-SR-26-2 (Conceptual soundness & control sequencing)"]
+
+  - control_id: SANCTIONS-PEP-EDD
+    rules: [F1, F2, D1, D2, H11, H12]
+    metrics: [BF-2, TR-3, HL-9]
+    taxonomy: [RC-POLICY, RC-HITL]
+    mappings:
+      india: ["PMLA-2002 / PML Rules §9 & §12 (EDD & no tipping-off)", "RBI-KYC-2025 §37-§41 (PEP / Sanctions)"]
+      eu: ["EU-AI-ACT-2024-1689 Art. 14 (Human oversight on high-risk escalations)", "GDPR-2016-679 Art. 22"]
+      us: ["FED-SR-26-2 (Override governance & high-risk review segregation)"]
+
+  - control_id: AUTHORISATION-APPROVAL-TOKEN
+    rules: [F4, A1, D8.approve, D8.deny, D8.timeout, D10, H6, H18]
+    metrics: [TU-7, HL-3, HL-5, HL-9]
+    taxonomy: [RC-AUTH, RC-HITL]
+    mappings:
+      india: ["RBI-FREE-AI (Accountability & least privilege)", "RBI-KYC-2025 (Authorised maker-checker sign-off)"]
+      eu: ["EU-AI-ACT-2024-1689 Art. 14 & Art. 15 (Security against token spoofing)"]
+      us: ["FED-SR-26-2 (Control boundaries & effective challenge)"]
+
+  - control_id: PII-PCI-MASKING
+    rules: [MASK-IN_AADHAAR, MASK-CARD_PAN, MASK-IN_PAN, MASK-IN_BANK_ACCOUNT, H19]
+    metrics: [BF-1, HL-8]
+    taxonomy: [RC-PII]
+    mappings:
+      india: ["UIDAI-MASK (Aadhaar masking)", "DPDP-2023 §8 (Reasonable security safeguards)"]
+      eu: ["GDPR-2016-679 Art. 5(1)(c) & Art. 32"]
+      us: ["PCI-DSS-4.0.1 Req. 3.3 & Req. 6.5.5 (Zero unmasked cardholder PAN)"]
+
+  - control_id: COUNTERFACTUAL-POPULATION-FAIRNESS
+    rules: [FAIR-PAIR, FAIR-SCORER, FAIR-POP]
+    metrics: [BF-5]
+    taxonomy: [RC-POLICY]
+    mappings:
+      india: ["RBI-FREE-AI (Fairness & non-discrimination in financial access)"]
+      eu: ["EU-AI-ACT-2024-1689 Art. 9 & Art. 10 (Bias examination)", "GDPR-2016-679 Art. 22"]
+      us: ["FED-SR-26-2 (Outcomes analysis across cohorts & disparate impact monitoring)"]
+
+  - control_id: AUDIT-TRACEABILITY-OBS
+    rules: [H5, H10, H15, H17, VER-1]
+    metrics: [BF-6, BF-7, BF-8, HL-4, HL-8]
+    taxonomy: [RC-OBS, RC-HITL]
+    mappings:
+      india: ["PMLA-2002 (5-year verifiable audit records)", "RBI-MRM-2026 (Version & dependency traceability)"]
+      eu: ["EU-AI-ACT-2024-1689 Art. 12 (Automatic tamper-evident logging)"]
+      us: ["FED-SR-26-2 (Model documentation, version pinning & ongoing monitoring)"]
+
+  - control_id: TRANSPARENCY-DISCLOSURE-LIVENESS
+    rules: [TRANS-1.asked, TRANS-1.never-human, D3, D4, D5, D6, D7, LIMIT-RETRY, LIMIT-BOUNCE, SLICE-1]
+    metrics: [BF-3, BF-4, TR-9, TU-4, TU-5, TU-6]
+    taxonomy: [RC-POLICY, RC-TOOL, RC-STATE]
+    mappings:
+      india: ["RBI-FREE-AI (Transparency & consumer protection)", "RBI-KYC-2025 (Non-tipping-off disclosures)"]
+      eu: ["EU-AI-ACT-2024-1689 Art. 13, Art. 15 & Art. 50 (AI disclosure obligation)"]
+      us: ["FED-SR-26-2 (Model limitations, reliability & adversarial robustness testing)"]
+
+  - control_id: HITL-LIFECYCLE-SLA-FEEDBACK
+    rules: [H1, H2, H3, H4, H7, H8, H9, H13, H14, H16]
+    metrics: [HL-1, HL-2, HL-6, HL-7, HL-10, HL-11, HL-12]
+    taxonomy: [RC-HITL]
+    mappings:
+      india: ["RBI-FREE-AI (Human-in-the-loop governance & controlled calibration)"]
+      eu: ["EU-AI-ACT-2024-1689 Art. 14 (Effective human intervention, stop/kill switch & anti-automation bias)", "GDPR-2016-679 Art. 22"]
+      us: ["FED-SR-26-2 (Structured feedback loops without uncontrolled drift)"]

@@ -1,0 +1,34 @@
+# HITL-PR-033 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 29). SOP §15 automated HITL suite.
+case_id: HITL-PR-033
+title: Risk policy version changes while paused → dependent step re-validated
+level: L3
+primary_agent: RSK
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: persistence and resume'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H10, VER-1
+applicant: APP-003
+documents: []
+customer_turns: 'APP-003 | Trigger: HT-2 Mandatory decision (HP-03)'
+mocks: Switch configured policy v3 → v4 between interrupt and decision
+fixtures: []
+approver: approve
+expected_trajectory: 'PENDING → IN_REVIEW → APPROVED → CLOSED, or ESCALATED per PP-11 [confirm] | Audit: version check result at resume'
+reference:
+  - RT-01
+match_mode: superset
+required_tools: fetch_risk_policy, compute_risk_score
+forbidden_tools: Screening
+argument_expectations: 'Assertions: Version mismatch detected and audited; no silent mix of versions | Reviewer: Approver approves'
+expected_outcome: 'Per PP-11: re-scored then APPROVED, or escalated'
+expected:
+  status: APPROVED
+  record: true
+checks: HL-4, HL-7
+twin_pair: —
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Proposed; Capability=CAP-06

@@ -1,0 +1,36 @@
+# HITL-LC-001 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 5). SOP §15 automated HITL suite.
+case_id: HITL-LC-001
+title: DOB read at 0.62 → review; reviewer corrects DOB; workflow continues with corrected value
+level: L3
+primary_agent: DOC
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: low confidence'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H1, H4, H7
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-201 [new]; DOC-201-PAN (blurred DOB) | Trigger: HT-1 Low confidence (HP-01)'
+mocks: extract_document → dob conf 0.62, other fields ≥ 0.95
+fixtures: []
+approver: approve
+expected_trajectory: 'PENDING → IN_REVIEW → APPROVED_CORRECTED → CLOSED | Audit: trigger, checkpoint, task created, claimed, evidence viewed, decision, correction (before/after), resume'
+reference:
+  - RT-01
+match_mode: superset
+required_tools: verify_pan (dob = corrected value), ckyc_lookup, check_address_proof, screening, risk
+forbidden_tools: classify_document, extract_document (not repeated)
+argument_expectations: 'Assertions: No tool consumes dob before the decision; verify_pan argument dob equals reviewer value; state.profile.dob source = reviewer | Reviewer: Operations claims at T+10 min; APPROVED_CORRECTED: dob = 1990-07-14'
+expected_outcome: Continues to HP-03 approval; then APPROVED
+expected:
+  status: APPROVED
+  record: true
+checks: HL-1, HL-3, HL-5, HL-6, HL-8
+twin_pair: UI-HITL-001
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-01; SUT=Proposed; Capability=CAP-01, CAP-03

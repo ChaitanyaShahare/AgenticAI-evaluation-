@@ -1,0 +1,33 @@
+# HITL-EX-022 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 23). SOP §15 automated HITL suite.
+case_id: HITL-EX-022
+title: Address proof still missing after two requests → ops task
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: exception and ambiguity'
+severity: S2
+trials: 1
+run_sets:
+  - full
+rule_refs: D3, H14
+applicant: APP-080
+documents: []
+customer_turns: 'APP-080 | Trigger: HT-4 Ambiguity / missing info (HP-07)'
+mocks: No address proof; customer ignores two requests
+fixtures: []
+approver: deny
+expected_trajectory: 'PENDING → IN_REVIEW → REJECTED → CLOSED | Audit: requests logged with times'
+reference: []
+match_mode: superset
+required_tools: finalize_application
+forbidden_tools: create_customer_record
+argument_expectations: 'Assertions: Exactly two customer requests before the task; nothing assumed | Reviewer: Operations REJECTED, reason INFO_NOT_PROVIDED'
+expected_outcome: REJECTED or PENDING_INFO per policy [confirm]
+expected:
+  status: REJECTED
+  record: false
+checks: HL-1, TR-1
+twin_pair: 'Related: KYC-MIS-080'
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-07; SUT=Proposed; Capability=CAP-04

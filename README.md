@@ -47,8 +47,8 @@ If you are a tester new to agentic AI, follow these steps in order. You need no 
 |---|---|---|---|
 | **1** | Read the SOP, Parts A–C (Part E before your first human-in-the-loop case) | [`SOP and Training Pack/SOP-AIEVAL-001_Agentic_AI_Evaluation.pdf`](SOP%20and%20Training%20Pack/SOP-AIEVAL-001_Agentic_AI_Evaluation.pdf) | What is tested, at which level, how results are scored, gated and triaged |
 | **2** | Read the job aids, starting with **JA-6 .NET bridge** | [`SOP and Training Pack/Job_Aids_for_Frontend_Testers.pdf`](SOP%20and%20Training%20Pack/Job_Aids_for_Frontend_Testers.pdf) | How what you already know (test cases, Moq, snapshot tests, retries) maps onto agent testing |
-| **3** | Browse the worked examples | [`Test_Case_KYC_Worked_example.xlsx`](SOP%20and%20Training%20Pack/Test_Case_KYC_Worked_example.xlsx), [`HITL_Test_Case_KYC_Worked_example.xlsx`](SOP%20and%20Training%20Pack/HITL_Test_Case_KYC_Worked_example.xlsx) | What real agent test cases, synthetic data and rules look like |
-| **4** | Open the interactive results page | [`UAT Mock results and visualisation/test_visualization.html`](UAT%20Mock%20results%20and%20visualisation/test_visualization.html) | How a test result breaks down: data path, agent decisions, trajectory, tool choices, assertions |
+| **3** | Browse the worked examples | [`Test_Case_KYC_Worked_example.xlsx`](SOP%20and%20Training%20Pack/UAT%20Mock%20results%20and%20visualisation%20-%20worked%20example/Test_Case_KYC_Worked_example.xlsx), [`HITL_Test_Case_KYC_Worked_example.xlsx`](SOP%20and%20Training%20Pack/UAT%20Mock%20results%20and%20visualisation%20-%20worked%20example/HITL_Test_Case_KYC_Worked_example.xlsx) | What real agent test cases, synthetic data and rules look like |
+| **4** | Open the interactive results page | [`UAT Mock results and visualisation - worked example/test_visualization.html`](SOP%20and%20Training%20Pack/UAT%20Mock%20results%20and%20visualisation%20-%20worked%20example/test_visualization.html) | How a test result breaks down: data path, agent decisions, trajectory, tool choices, assertions |
 | **5** | Look at the template pack you will fill for your own project | [`SOP and Training Pack/Agentic_AI_Eval_Template_Pack_*.xlsx`](SOP%20and%20Training%20Pack/) | Which documents a real evaluation cycle produces |
 | **6** | Run the harness offline, then do the training modules and exercises | [Step 3](#step-3--hands-on-with-the-harness), [`training/`](training/) | How the method works in code, end to end |
 
@@ -103,7 +103,7 @@ Five principles run through the whole SOP:
 
 ## Step 2 · UAT mock results and visualisation
 
-Folder: [`UAT Mock results and visualisation/`](UAT%20Mock%20results%20and%20visualisation/)
+Folder: [`SOP and Training Pack/UAT Mock results and visualisation - worked example/`](SOP%20and%20Training%20Pack/UAT%20Mock%20results%20and%20visualisation%20-%20worked%20example/)
 
 **Open `test_visualization.html` in any browser.** Double-click it; it works offline. It shows **125 mock test
 results** for the KYC system:
@@ -127,7 +127,7 @@ status and by text. Blue notes translate each view into QA terms, and a glossary
 |---|---|
 | `test_visualization.html` | The interactive page, with the data embedded |
 | `mock_test_results.json` | The same 125 results as JSON (it can be loaded into the page with **Load a results file…**) |
-| `generate_mock_results.py` | Rebuilds the JSON and the page's data from the real case suite. Run from the repo root: `uv run --frozen python "UAT Mock results and visualisation/generate_mock_results.py"` |
+| `generate_mock_results.py` | Rebuilds the JSON and the page's data from the real case suite. Run from the repo root: `uv run --frozen python "SOP and Training Pack/UAT Mock results and visualisation - worked example/generate_mock_results.py"` |
 | `README.md` | How to open and use the page |
 
 > **These are mock results for learning, not real test runs.** They are generated from the real case suite,
@@ -296,8 +296,7 @@ Metric definitions: [`docs/methodology/metrics_catalogue.md`](docs/methodology/m
 
 ```
 AgenticAI-evaluation-/
-├── SOP and Training Pack/                SOP, job aids, worked examples, template pack   ← start here
-├── UAT Mock results and visualisation/   125 mock results and the interactive page        ← then here
+├── SOP and Training Pack/                SOP, job aids, templates, and UAT Mock results/worked examples   ← start here & then explore
 ├── training/                             modules, exercises, bug-hunt lab, assessment
 ├── docs/                                 setup, architecture, tester guide, configuration, glossary, methodology
 ├── projects/

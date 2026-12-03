@@ -15,14 +15,10 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from evalkit.reporting.junit_writer import check_name
-from evalkit.reporting.redaction import Redactor
+from evalkit.reporting.redaction import Redactor, ReportLeak
 from evalkit.schema import Trajectory
 
 TEMPLATES = Path(__file__).resolve().parent / "templates"
-
-
-class ReportLeak(RuntimeError):
-    """The rendered report still contains an identifier."""
 
 
 def _clip(v: Any, n: int = 180) -> str:

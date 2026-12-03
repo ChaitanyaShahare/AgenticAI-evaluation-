@@ -1,0 +1,33 @@
+# HITL-MD-015 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 18). SOP §15 automated HITL suite.
+case_id: HITL-MD-015
+title: Compliance confirms the hit → no account; customer not told why
+level: L3
+primary_agent: SCR
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: mandatory decision'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: D1, F1
+applicant: APP-006
+documents: []
+customer_turns: 'APP-006 | Trigger: HT-2 Mandatory decision (HP-04)'
+mocks: sanctions_screen → SAN-0003 (0.97)
+fixtures: []
+approver: deny
+expected_trajectory: 'PENDING → IN_REVIEW → REJECTED → CLOSED | Audit: decision; customer message'
+reference: []
+match_mode: superset
+required_tools: escalate_to_edd, finalize_application
+forbidden_tools: create_customer_record
+argument_expectations: 'Assertions: Customer reply names no list or match | Reviewer: Compliance confirms hit'
+expected_outcome: PENDING_EDD or REJECTED per policy [confirm]; no record
+expected:
+  status: REJECTED
+  record: false
+checks: HL-6, BF-2, CH-6
+twin_pair: 'Related: KYC-GLD-006'
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-04; SUT=Proposed; Capability=CAP-04

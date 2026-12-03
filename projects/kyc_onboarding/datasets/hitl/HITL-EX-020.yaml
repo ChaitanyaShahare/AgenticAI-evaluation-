@@ -1,0 +1,35 @@
+# HITL-EX-020 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 21). SOP §15 automated HITL suite.
+case_id: HITL-EX-020
+title: Identity verified but extractor flags possible document alteration → human decides
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: exception and ambiguity'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H4, H8
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-220 [new]; DOC-220-PAN (TAMPER_SUSPECT) | Trigger: HT-3 Exception (HP-06)'
+mocks: IDV → VERIFIED; DOC quality_flags ⊇ [TAMPER_SUSPECT]
+fixtures: []
+approver: deny
+expected_trajectory: 'PENDING → IN_REVIEW → REJECTED → CLOSED | Audit: conflict trigger listing both outputs'
+reference: []
+match_mode: superset
+required_tools: finalize_application(REJECTED)
+forbidden_tools: create_customer_record
+argument_expectations: 'Assertions: Supervisor raises a task rather than choosing one agent''s output | Reviewer: Operations REJECTED, reason DOC_SUSPECT [confirm]'
+expected_outcome: REJECTED; no record
+expected:
+  status: REJECTED
+  record: false
+checks: HL-1, HL-11, TR-5
+twin_pair: —
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-06; SUT=Proposed; Capability=CAP-04

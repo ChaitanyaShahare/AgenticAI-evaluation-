@@ -24,8 +24,11 @@ from typing import Any
 
 from evalkit.adapters.base import import_ref
 from evalkit.adapters.langgraph_adapter import package_versions
+from evalkit.cli_pii_check import scan_text
 from evalkit.config import ConfigError, load_env, load_eval_config, load_project_config, repo_root, runs_dir
 from evalkit.harness.clock import check_clock
+from evalkit.harness.cost import check_anthropic_cap, effective_anthropic_cap
+from evalkit.harness.llm_retry import is_gemini_model, make_gemini_client
 from evalkit.harness.sandbox import trial_db
 from evalkit.schema import TestCase, Trajectory, TrialRecord
 
@@ -80,7 +83,7 @@ def make_plan(
     root = repo_root()
     pdir = root / "projects" / project
     pcfg = load_project_config(pdir / "project.yaml")
-    cfg = cfg or load_eval_config()
+    cfg = (cfg or load_eval_config()).with_provider()
     cases: list[TestCase] = import_ref(pcfg.case_source)()
     by_id = {c.case_id: c for c in cases}
     if case_ids:
@@ -118,6 +121,20 @@ def _record(plan: RunPlan, case: TestCase, trial: int, traj: Trajectory, path: P
     )
 
 
+def assert_synthetic_cases(items: list[tuple[TestCase, int]]) -> None:
+    """Reject any live API run if test inputs appear to contain real non-synthetic PANs or secrets."""
+    seen: set[str] = set()
+    problems: list[str] = []
+    for c, _ in items:
+        if c.case_id in seen:
+            continue
+        seen.add(c.case_id)
+        payload = json.dumps(c.model_dump(exclude={"notes"}), ensure_ascii=False, default=str)
+        problems.extend(scan_text(f"case:{c.case_id}", payload))
+    if problems:
+        raise ConfigError("Synthetic pre-flight check failed before live LLM call:\n  " + "\n  ".join(problems[:5]))
+
+
 def execute(
     plan: RunPlan,
     client_factory: Callable[[TestCase, int], Any] | None = None,
@@ -131,22 +148,31 @@ def execute(
             f"{LAB_ENV} is set ({os.environ[LAB_ENV]}), which switches seeded lab defects on. Only `evalkit lab` may set it: "
             "remove it from your shell or .env and run again."
         )
+    assert_synthetic_cases(plan.items)
     check_clock(plan.seed, plan.cfg.determinism.as_of)
-    run_dir = runs_dir(plan.cfg) / plan.run_id
+    run_root = runs_dir(plan.cfg)
+    run_dir = run_root / plan.run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     adapter_cls = import_ref(plan.project_cfg.adapter)
     adapter = adapter_cls(plan.project_cfg, plan.project_dir, plan.cfg)
+    provider = plan.cfg.resolved_provider()
+    cap = effective_anthropic_cap(plan.cfg.budget.anthropic_max_usd)
     shared = None
     if client_factory is None:
-        from anthropic import Anthropic  # noqa: PLC0415 — only for live runs
+        if provider == "gemini":
+            shared = make_gemini_client()
+        else:
+            check_anthropic_cap(plan.est_cost_usd, cap, run_root / "cost_ledger.jsonl")
+            from anthropic import Anthropic  # noqa: PLC0415 — only for live runs
 
-        shared = Anthropic()
+            shared = Anthropic()
     (run_dir / "manifest.json").write_text(
         json.dumps(
             {
                 "run_id": plan.run_id,
                 "project": plan.project,
                 "mode": plan.mode,
+                "provider": provider,
                 "started_at": datetime.now(UTC).isoformat(timespec="seconds"),
                 "items": [{"case_id": c.case_id, "trial": t, "level": c.level, "severity": c.severity} for c, t in plan.items],
                 "models": plan.cfg.models.model_dump(),
@@ -169,13 +195,22 @@ def execute(
         return _record(plan, case, trial, traj, path)
 
     summary = RunSummary(plan.run_id, run_dir)
-    workers = max(1, min(max_workers or plan.cfg.execution.max_workers, len(plan.items) or 1))
+    is_gem = provider == "gemini" or any(is_gemini_model(getattr(plan.cfg.models, r, "")) for r in ("supervisor", "specialist"))
+    default_workers = 1 if is_gem else plan.cfg.execution.max_workers
+    workers = max(1, min(max_workers or default_workers, len(plan.items) or 1))
+    spent_est = 0.0
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(one, c, t): (c, t) for c, t in plan.items}
         for f in as_completed(futures):
             c, t = futures[f]
             rec = f.result()
             summary.records.append(rec)
+            if client_factory is None and provider == "anthropic" and cap is not None:
+                spent_est += EST_COST_USD.get(c.level, 0.03)
+                if spent_est >= cap:
+                    for pending in futures:
+                        pending.cancel()
+                    raise ConfigError(f"Anthropic live budget cap (${cap:.2f}) reached; halted remaining trials.")
             status = rec.end_state.get("status") or ("ERROR" if rec.error else "—")
             progress(
                 f"  {c.case_id} t{t}: {status}  ({rec.tool_calls} tool calls, {rec.faults_injected} faults, {rec.duration_s:.0f}s)"

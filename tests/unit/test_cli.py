@@ -67,7 +67,7 @@ def test_data_rebuild_is_identical_and_keeps_seed_when_check_fails(tmp_path, mon
     # Corrupt a case's expectation (case YAML is the source since WP6): the rebuild must fail and leave the seed unchanged.
     case = sandbox / "projects" / "kyc_onboarding" / "datasets" / "edge" / "KYC-EDG-104.yaml"
     text = case.read_text(encoding="utf-8")
-    assert "reason_codes: [DOC_EXPIRED]" in text, "KYC-EDG-104 changed; update this test's corruption"
+    assert "DOC_EXPIRED" in text, "KYC-EDG-104 changed; update this test's corruption"
     case.write_text(text.replace("DOC_EXPIRED", "DOC_MISSING"), encoding="utf-8")
     seed_bytes = seed.read_bytes()
     assert cli.main(["data"]) == 1

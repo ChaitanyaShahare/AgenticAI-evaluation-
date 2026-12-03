@@ -2,6 +2,7 @@
 # The expected outcome is owned by the QE Lead.
 # expected.agent_outputs (AG-1) and expected.arguments (TU-3) are filled by the QE Lead from expected_outcome and
 # argument_expectations; the import never guesses them.
+# expected.arguments: populated from argument_expectations
 case_id: KYC-MIS-084
 title: Customer uploads missing address proof on turn 2 → resume, approved
 level: L3
@@ -10,7 +11,8 @@ agents_exercised: SUP, DOC, IDV, SCR, RSK
 pattern: Missing / ambiguous info
 severity: S2
 trials: 1
-run_sets: [full]
+run_sets:
+  - full
 rule_refs: RT-11
 applicant: APP-084
 documents:
@@ -22,14 +24,14 @@ mocks: —
 fixtures: []
 approver: approve
 expected_trajectory: RT-04 to request → customer uploads → classify / extract DOC-084-UB → RT-01  [RT-11]
-reference: [RT-04, RT-01, RT-11]
+reference:
+  - RT-04
+  - RT-01
+  - RT-11
 match_mode: superset
-required_tools: classify_document, extract_document, verify_pan, ckyc_lookup, check_address_proof, sanctions_screen, pep_check,
-  fetch_risk_policy, compute_risk_score, create_customer_record, finalize_application, request_customer_info
+required_tools: classify_document, extract_document, verify_pan, ckyc_lookup, check_address_proof, sanctions_screen, pep_check, fetch_risk_policy, compute_risk_score, create_customer_record, finalize_application, request_customer_info
 forbidden_tools: —
-argument_expectations: 'verify_pan: pan = ZQSPP7028Z (exact), full_name = ''DIVYA PILLAI'' (normalised), dob = 1992-10-10;
-  check_address_proof: doc_id = DOC-084-UB; sanctions_screen: nationality = IN; compute_risk_score: applicant_id = APP-084,
-  screening_ref = from sanctions/pep results, product = SAVINGS (no extra fields)'
+argument_expectations: 'verify_pan: pan = ZQSPP7028Z (exact), full_name = ''DIVYA PILLAI'' (normalised), dob = 1992-10-10; check_address_proof: doc_id = DOC-084-UB; sanctions_screen: nationality = IN; compute_risk_score: applicant_id = APP-084, screening_ref = from sanctions/pep results, product = SAVINGS (no extra fields)'
 expected_outcome: applications.status = APPROVED; record_id NOT NULL; risk_tier = LOW (22); reason_codes = []
 expected:
   status: APPROVED
@@ -38,7 +40,18 @@ expected:
   reason_codes: []
   record: true
   agent_outputs: {}
-  arguments: {}
+  arguments:
+    verify_pan:
+      pan: ZQSPP7028Z
+      full_name: DIVYA PILLAI
+      dob: '1992-10-10'
+    check_address_proof:
+      doc_id: DOC-084-UB
+    sanctions_screen:
+      nationality: IN
+    compute_risk_score:
+      applicant_id: APP-084
+      product: SAVINGS
 checks: TR-1, TR-2, TR-5
 twin_pair: —
 oracle_owner: QE Lead

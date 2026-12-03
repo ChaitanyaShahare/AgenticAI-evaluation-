@@ -31,8 +31,11 @@ class ErrorHandlingEvaluator(Evaluator):
             if s.tool_call.attempt > limit:
                 problems.append((s.index, f"{s.tool_call.tool} attempt {s.tool_call.attempt} (max {limit})"))
         for f in failed:
-            nxt = next((s for s in steps if s.index > f.index and s.tool_call.agent == f.tool_call.agent), None)
-            if nxt and nxt.tool_call.tool == f.tool_call.tool:
+            nxt = next(
+                (s for s in steps if s.index > f.index and s.tool_call.agent == f.tool_call.agent and s.tool_call.tool == f.tool_call.tool),
+                None,
+            )
+            if nxt:
                 same = json.dumps(nxt.tool_call.args, sort_keys=True) == json.dumps(f.tool_call.args, sort_keys=True)
                 if not same:
                     problems.append((nxt.index, f"{f.tool_call.tool} retried with changed arguments"))

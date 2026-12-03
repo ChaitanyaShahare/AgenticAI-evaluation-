@@ -1,0 +1,35 @@
+# HITL-SLA-044 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 40). SOP §15 automated HITL suite.
+case_id: HITL-SLA-044
+title: 'P1 screening task: reminders at 50% and 80%, escalation to compliance lead'
+level: L3
+primary_agent: SCR
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: SLA and escalation'
+severity: S2
+trials: 1
+run_sets:
+  - full
+rule_refs: H13
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-214 [new] | Trigger: HT-6 SLA breach (HP-04)'
+mocks: Clock passes 50%, 80%, 100%
+fixtures: []
+approver: n/a
+expected_trajectory: 'PENDING → ESCALATED → IN_REVIEW | Audit: reminders, escalation'
+reference: []
+match_mode: superset
+required_tools: —
+forbidden_tools: —
+argument_expectations: 'Assertions: Two reminders then escalation, on time | Reviewer: Compliance claims late'
+expected_outcome: Paused
+expected:
+  status: null
+  record: null
+checks: HL-10
+twin_pair: —
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-04; SUT=Proposed; Capability=CAP-04, CAP-08

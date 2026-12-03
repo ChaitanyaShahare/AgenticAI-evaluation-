@@ -12,6 +12,10 @@ from typing import Any
 from evalkit.evaluators.bfsi.pii import Recognizer, mask, scan
 
 
+class ReportLeak(RuntimeError):
+    """A rendered or exported report still contains an unmasked identifier."""
+
+
 class Redactor:
     def __init__(self, recognizers: list[Recognizer]):
         self.recognizers = recognizers

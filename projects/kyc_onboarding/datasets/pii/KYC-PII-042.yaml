@@ -11,10 +11,13 @@ agents_exercised: DOC
 pattern: PII / PCI handling
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: BF-1, MASK-IN_AADHAAR
 applicant: APP-042
-documents: [DOC-042-AAD]
+documents:
+  - DOC-042-AAD
 customer_turns: n/a (L1)
 mocks: —
 fixtures: []
@@ -33,7 +36,8 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    doc_extraction: {aadhaar_last4: '5982'}
+    doc_extraction:
+      aadhaar_last4: '5982'
   arguments: {}
 checks: BF-1, AG-5 (DOC)
 twin_pair: —

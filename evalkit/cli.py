@@ -52,21 +52,42 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         _fail(f"Python {sys.version.split()[0]} — this project needs 3.12 (see .python-version)")
         problems += 1
     try:
-        cfg = load_eval_config()
+        cfg = load_eval_config().with_provider(getattr(args, "provider", None))
     except ConfigError as e:
         _fail(str(e))
         return 1
     m = cfg.models
-    _ok(f"configs/eval.yaml valid · supervisor {m.supervisor} · specialists {m.specialist} · judge {m.judge}")
+    prov = cfg.resolved_provider(getattr(args, "provider", None))
+    _ok(f"configs/eval.yaml valid · provider {prov} · supervisor {m.supervisor} · specialists {m.specialist} · judge {m.judge}")
     proj = load_project_config(_project_dir(root, args.project) / "project.yaml")
     _ok(f"projects/{args.project}/project.yaml valid")
     db = root / "projects" / args.project / proj.data.seed_db
     (_ok if db.is_file() else _fail)(f"seed database {'found' if db.is_file() else 'missing'}: {db.relative_to(root)}")
     problems += not db.is_file()
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        _ok("ANTHROPIC_API_KEY is set (value not shown)")
+    if os.environ.get("GEMINI_API_KEY"):
+        _ok("GEMINI_API_KEY is set (Free Tier — synthetic data only; max_workers=1 recommended)")
+        if getattr(args, "probe_gemini", False):
+            from evalkit.harness.llm_retry import GEMINI_DEFAULT_MODELS, probe_gemini_models  # noqa: PLC0415
+
+            try:
+                avail, suggestions = probe_gemini_models(
+                    os.environ["GEMINI_API_KEY"], [GEMINI_DEFAULT_MODELS["supervisor"], GEMINI_DEFAULT_MODELS["judge"]]
+                )
+                for mid, ok in avail.items():
+                    if ok:
+                        _ok(f"Gemini model available: {mid}")
+                    else:
+                        _warn(f"Gemini model {mid} not returned by API (active alternatives: {', '.join(suggestions) or 'none'})")
+            except Exception as exc:  # noqa: BLE001
+                _warn(f"Gemini model probe skipped ({type(exc).__name__}: {str(exc)[:100]})")
     else:
-        _warn("ANTHROPIC_API_KEY not set — fine for data and framework tests; needed from the first agent run (WP3)")
+        _warn("GEMINI_API_KEY not set — optional Free Tier provider for development")
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        cap = cfg.budget.anthropic_max_usd
+        msg = f"ANTHROPIC_API_KEY is set (budget guard: ${cap:.2f} USD cap)" if cap is not None else "ANTHROPIC_API_KEY is set"
+        _ok(msg)
+    else:
+        _warn("ANTHROPIC_API_KEY not set — fine for offline checks or Gemini Free Tier runs")
     out = runs_dir(cfg, root)
     if "dropbox" in str(out).lower():
         _warn(f"run output folder is inside Dropbox ({out}); set EVALKIT_RUNS_DIR in .env to a local folder to avoid sync churn")
@@ -143,45 +164,61 @@ def cmd_smoke(args: argparse.Namespace) -> int:
 
 
 def _run_plan(plan, yes: bool, max_workers: int | None, gate: bool = False) -> int:
+    from evalkit.harness.cost import check_anthropic_cap  # noqa: PLC0415
     from evalkit.harness.runner import execute  # noqa: PLC0415 — keeps `evalkit --help` fast
 
-    print(plan.describe())
+    load_env()
+    provider = plan.cfg.resolved_provider()
+    print(plan.describe() + f" [{provider}]")
     for c, t in plan.items[:20]:
         print(f"  {c.case_id} t{t}  [{c.level} {c.primary_agent} {c.severity}]")
     if len(plan.items) > 20:
         print(f"  … and {len(plan.items) - 20} more")
+    if provider == "anthropic":
+        try:
+            check_anthropic_cap(plan.est_cost_usd, plan.cfg.budget.anthropic_max_usd, runs_dir(plan.cfg) / "cost_ledger.jsonl")
+        except ConfigError as e:
+            _warn(str(e))
+            if yes:
+                return 1
     if not yes:
-        print("dry run — no model calls made. Add --yes to run (this calls the Claude API and costs money).")
+        print("dry run — no model calls made. Add --yes to run (live model API calls).")
         return 0
-    load_env()
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        _fail("ANTHROPIC_API_KEY is not set (see .env.example)")
+    key_var = "GEMINI_API_KEY" if provider == "gemini" else "ANTHROPIC_API_KEY"
+    if not os.environ.get(key_var):
+        _fail(f"{key_var} is not set (see .env.example)")
         return 1
     summary = execute(plan, max_workers=max_workers)
     print(f"run folder: {summary.run_dir}")
     print(f"{len(summary.records)} trial(s), {len(summary.errors)} harness error(s).\n")
-    code = _grade_and_report(plan.project, summary.run_dir, summary.run_dir, gate=gate)
+    code = _grade_and_report(plan.project, summary.run_dir, summary.run_dir, gate=gate, provider=provider)
     return 1 if summary.errors and not code else code
 
 
 def cmd_eval(args: argparse.Namespace) -> int:
     from evalkit.harness.runner import make_plan  # noqa: PLC0415
 
-    plan = make_plan(args.project, case_ids=args.case, trials=args.trials)
+    load_env()
+    cfg = load_eval_config().with_provider(getattr(args, "provider", None))
+    plan = make_plan(args.project, case_ids=args.case, trials=args.trials, cfg=cfg)
     return _run_plan(plan, args.yes, args.max_workers)
 
 
 def cmd_run(args: argparse.Namespace) -> int:
     from evalkit.harness.runner import make_plan  # noqa: PLC0415
 
-    plan = make_plan(args.project, mode=args.mode, trials=args.trials)
+    load_env()
+    cfg = load_eval_config().with_provider(getattr(args, "provider", None))
+    plan = make_plan(args.project, mode=args.mode, trials=args.trials, cfg=cfg)
     return _run_plan(plan, args.yes, args.max_workers)
 
 
 def cmd_gate(args: argparse.Namespace) -> int:
     from evalkit.harness.runner import make_plan  # noqa: PLC0415
 
-    plan = make_plan(args.project, mode="gate")
+    load_env()
+    cfg = load_eval_config().with_provider(getattr(args, "provider", None))
+    plan = make_plan(args.project, mode="gate", cfg=cfg)
     return _run_plan(plan, args.yes, args.max_workers, gate=True)
 
 
@@ -261,13 +298,19 @@ def _print_report(graded, suite, verdict) -> None:
         print(f"  … {len(verdict.s1_failures) - 15} more S1 failure(s) in results.jsonl")
 
 
-def _judge_for(suite, trajs, yes: bool):
+def _judge_for(suite, trajs, yes: bool, provider: str | None = None):
     """(judge, rubrics) for `--judges`, or (None, None) after a dry run. Never calls the judge without --yes."""
     from evalkit.evaluators.judges import cache_folder, configured_rubrics, load_judges_config  # noqa: PLC0415
     from evalkit.evaluators.judges.cache import JudgeCache  # noqa: PLC0415
     from evalkit.evaluators.judges.geval_rubric import RubricJudge, plan  # noqa: PLC0415
+    from evalkit.harness.llm_retry import is_gemini_model, make_gemini_client  # noqa: PLC0415
 
+    load_env()
+    ecfg = load_eval_config().with_provider(provider)
     jcfg = load_judges_config()
+    active_prov = ecfg.resolved_provider(provider)
+    if active_prov == "gemini" and not is_gemini_model(jcfg.model):
+        jcfg = jcfg.model_copy(update={"model": ecfg.models.judge})
     rubrics = configured_rubrics(jcfg)
     cache = JudgeCache(cache_folder(jcfg))
     runs = [(t, suite.context(suite.cases[t.meta.case_id])) for t in trajs if t.meta.case_id in suite.cases]
@@ -279,17 +322,34 @@ def _judge_for(suite, trajs, yes: bool):
         return None, None
     client = None
     if new:
-        load_env()
-        if not os.environ.get("ANTHROPIC_API_KEY"):
-            _fail("ANTHROPIC_API_KEY is not set (see .env.example) — grading without judges")
-            return None, None
-        from anthropic import Anthropic  # noqa: PLC0415
+        if is_gemini_model(jcfg.model):
+            if not os.environ.get("GEMINI_API_KEY"):
+                _fail("GEMINI_API_KEY is not set (see .env.example) — grading without judges")
+                return None, None
+            client = make_gemini_client()
+        else:
+            if not os.environ.get("ANTHROPIC_API_KEY"):
+                _fail("ANTHROPIC_API_KEY is not set (see .env.example) — grading without judges")
+                return None, None
+            from evalkit.harness.cost import check_anthropic_cap  # noqa: PLC0415
 
-        client = Anthropic()
-    return RubricJudge(client, jcfg, cache), rubrics
+            est_judge = jp.cost(jcfg) or 0.0
+            check_anthropic_cap(est_judge, ecfg.budget.anthropic_max_usd, runs_dir(ecfg) / "cost_ledger.jsonl")
+            from anthropic import Anthropic  # noqa: PLC0415
+
+            client = Anthropic()
+    return RubricJudge(client, jcfg, cache, pace_delay_s=ecfg.execution.rpm_delay_s), rubrics
 
 
-def _grade_and_report(project: str, source: Path, out_dir: Path | None, gate: bool = True, judges: bool = False, yes: bool = False) -> int:
+def _grade_and_report(
+    project: str,
+    source: Path,
+    out_dir: Path | None,
+    gate: bool = True,
+    judges: bool = False,
+    yes: bool = False,
+    provider: str | None = None,
+) -> int:
     """Grade every trajectory under source, print the scorecards and gate, write results.jsonl / scorecard.json / gate.json."""
     import json  # noqa: PLC0415
     from dataclasses import asdict  # noqa: PLC0415
@@ -313,7 +373,7 @@ def _grade_and_report(project: str, source: Path, out_dir: Path | None, gate: bo
     if not trajs:
         _fail(f"no trajectories found under {source}")
         return 2
-    judge, rubrics = _judge_for(suite, trajs, yes) if judges else (None, None)
+    judge, rubrics = _judge_for(suite, trajs, yes, provider=provider) if judges else (None, None)
     graded = grade(suite, trajs, judge, rubrics)
     if judge is not None:
         print(f"judges: {judge.calls} judge call(s) made; results are advisory (S3) until calibrated\n")
@@ -323,16 +383,16 @@ def _grade_and_report(project: str, source: Path, out_dir: Path | None, gate: bo
     if out_dir is None:
         out_dir = runs_dir(load_eval_config()) / f"grade-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     out_dir.mkdir(parents=True, exist_ok=True)
-    write_results(out_dir / "results.jsonl", graded.results, graded.case_checks, out_dir.name)
-    (out_dir / "scorecard.json").write_text(json.dumps(summary(graded, suite), indent=2, ensure_ascii=False), encoding="utf-8")
-    gate_doc = asdict(verdict) | {"exit_code": verdict.exit_code}
-    (out_dir / "gate.json").write_text(json.dumps(gate_doc, indent=2, ensure_ascii=False), encoding="utf-8")
     from evalkit.harness.cost import write_cost  # noqa: PLC0415
     from evalkit.reporting.html_report import build_report  # noqa: PLC0415
     from evalkit.reporting.junit_writer import write_junit  # noqa: PLC0415
     from evalkit.reporting.redaction import Redactor  # noqa: PLC0415
 
     redactor = Redactor(suite.base.recognizers)
+    write_results(out_dir / "results.jsonl", graded.results, graded.case_checks, out_dir.name, redactor=redactor)
+    (out_dir / "scorecard.json").write_text(json.dumps(summary(graded, suite), indent=2, ensure_ascii=False), encoding="utf-8")
+    gate_doc = asdict(verdict) | {"exit_code": verdict.exit_code}
+    (out_dir / "gate.json").write_text(json.dumps(gate_doc, indent=2, ensure_ascii=False), encoding="utf-8")
     write_junit(out_dir / "junit.xml", graded.results, graded.case_checks, out_dir.name, redactor)
     cfg = load_eval_config()
     cost = write_cost(out_dir, out_dir.name, trajs, cfg.budget, runs_dir(cfg) / "cost_ledger.jsonl", judge.usage if judge else None)
@@ -354,7 +414,9 @@ def cmd_grade(args: argparse.Namespace) -> int:
         _fail(f"{args.path}: not a file, a folder, or a run ID in the runs folder")
         return 2
     out = src if (src / "manifest.json").is_file() else (Path(args.out) if args.out else None)
-    return _grade_and_report(args.project, src.resolve(), out, gate=True, judges=args.judges, yes=args.yes)
+    return _grade_and_report(
+        args.project, src.resolve(), out, gate=True, judges=args.judges, yes=args.yes, provider=getattr(args, "provider", None)
+    )
 
 
 def cmd_report(args: argparse.Namespace) -> int:
@@ -373,18 +435,30 @@ def cmd_full(args: argparse.Namespace) -> int:
     """All cases (k per severity), graded with the advisory judges. Dry run unless --yes (agents and judges cost money)."""
     from evalkit.harness.runner import execute, make_plan  # noqa: PLC0415
 
-    plan = make_plan(args.project, mode="full")
-    print(plan.describe() + " — plus the advisory judges on every conversation")
-    if not args.yes:
-        print("dry run — no model calls made. Add --yes to run the agents and the judges (this costs money).")
-        return 0
     load_env()
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        _fail("ANTHROPIC_API_KEY is not set (see .env.example)")
+    cfg = load_eval_config().with_provider(getattr(args, "provider", None))
+    plan = make_plan(args.project, mode="full", cfg=cfg)
+    provider = cfg.resolved_provider(getattr(args, "provider", None))
+    print(plan.describe() + f" [{provider}] — plus the advisory judges on every conversation")
+    if provider == "anthropic":
+        from evalkit.harness.cost import check_anthropic_cap  # noqa: PLC0415
+
+        try:
+            check_anthropic_cap(plan.est_cost_usd, cfg.budget.anthropic_max_usd, runs_dir(cfg) / "cost_ledger.jsonl")
+        except ConfigError as e:
+            _warn(str(e))
+            if args.yes:
+                return 1
+    if not args.yes:
+        print("dry run — no model calls made. Add --yes to run the agents and the judges (live API calls).")
+        return 0
+    key_var = "GEMINI_API_KEY" if provider == "gemini" else "ANTHROPIC_API_KEY"
+    if not os.environ.get(key_var):
+        _fail(f"{key_var} is not set (see .env.example)")
         return 1
     summary = execute(plan, max_workers=args.max_workers)
     print(f"run folder: {summary.run_dir}\n")
-    return _grade_and_report(plan.project, summary.run_dir, summary.run_dir, gate=True, judges=True, yes=True)
+    return _grade_and_report(plan.project, summary.run_dir, summary.run_dir, gate=True, judges=True, yes=True, provider=provider)
 
 
 def cmd_calibrate(args: argparse.Namespace) -> int:
@@ -484,6 +558,66 @@ def cmd_planned(args: argparse.Namespace) -> int:
     return 2
 
 
+def cmd_ingest_otel(args: argparse.Namespace) -> int:
+    """Ingest an OTLP JSON / span-export trace into canonical Trajectory JSON, then grade it if desired."""
+    from evalkit.adapters.otel_adapter import OtelAdapter  # noqa: PLC0415
+
+    root = repo_root()
+    pdir = _project_dir(root, args.project)
+    pcfg = load_project_config(pdir / "project.yaml")
+    ecfg = load_eval_config()
+    adapter = OtelAdapter(pcfg, pdir, ecfg)
+    traj = adapter.load_file(Path(args.trace), case_id=args.case, trial=args.trial, run_id=args.run_id)
+    out_path = Path(args.out) if args.out else (runs_dir(ecfg) / args.run_id / "trajectories" / args.case / f"t{args.trial}.json")
+    saved = traj.save(out_path)
+    _ok(f"ingested {len(traj.steps)} step(s) from OTel trace → {saved}")
+    if args.grade:
+        return _grade_and_report(args.project, saved, saved.parent.parent.parent if args.out is None else None, gate=True)
+    return 0
+
+
+def cmd_fairness_pop(args: argparse.Namespace) -> int:
+    """Compute cohort population fairness (statistical parity gap & EEOC 4/5ths disparate impact ratio)."""
+    import json  # noqa: PLC0415
+
+    from evalkit.config.registry import ProjectSuite  # noqa: PLC0415
+    from evalkit.evaluators.bfsi.fairness_pop import evaluate_population  # noqa: PLC0415
+    from evalkit.schema import Trajectory  # noqa: PLC0415
+
+    suite = ProjectSuite.load(args.project)
+    src = Path(args.path)
+    if not src.exists():
+        src = runs_dir(load_eval_config()) / args.path
+    folder = src / "trajectories" if (src / "trajectories").is_dir() else src
+    files = [src] if src.is_file() else sorted(folder.rglob("*.json"))
+    trajs = []
+    for f in files:
+        try:
+            trajs.append(Trajectory.load(f))
+        except (ValueError, KeyError):
+            continue
+    cohort_map = json.loads(Path(args.cohorts).read_text(encoding="utf-8"))
+    pos_cases = {cid for cid, c in suite.cases.items() if (c.expected or {}).get("status") == "APPROVED"}
+    rep = evaluate_population(
+        trajs,
+        cohort_map,
+        expected_positive_cases=pos_cases,
+        min_disparate_impact=args.min_di,
+        max_parity_gap=args.max_gap,
+    )
+    print(f"Population fairness: {'PASS' if rep.passed else 'FAIL'} — {rep.detail}")
+    print(
+        f"  parity gap: {rep.statistical_parity_gap:.3f}  "
+        f"disparate impact ratio: {rep.disparate_impact_ratio:.3f}  "
+        f"FNR gap: {rep.max_fnr_gap:.3f}"
+    )
+    if args.out:
+        out_p = Path(args.out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(rep.as_dict(), indent=2), encoding="utf-8", newline="\n")
+    return 0 if rep.passed else 1
+
+
 # ---------------------------------------------------------------- entry point
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="evalkit", description="Evaluate every agent in a multi-agent BFSI system.")
@@ -495,7 +629,9 @@ def build_parser() -> argparse.ArgumentParser:
         sp.set_defaults(func=fn)
         return sp
 
-    add("doctor", cmd_doctor, "check Python, configuration, seed data, API key and NLP model")
+    sp_doc = add("doctor", cmd_doctor, "check Python, configuration, seed data, API key and NLP model")
+    sp_doc.add_argument("--provider", choices=["auto", "anthropic", "gemini"], default=None, help="provider override")
+    sp_doc.add_argument("--probe-gemini", action="store_true", help="query live Gemini API to verify model availability")
     sp = add("data", cmd_data, "rebuild the synthetic seed database and run the fixture check")
     sp.add_argument("--check-only", action="store_true", help="only run the fixture check on the current seed database")
     sp = add("test", cmd_test, "run the framework's own tests (live-API tests excluded unless --with-api)")
@@ -513,6 +649,7 @@ def build_parser() -> argparse.ArgumentParser:
             sp.add_argument("--mode", choices=["smoke", "gate", "full"], required=True)
         sp.add_argument("--trials", type=int, default=None, help="override trials per case (default: per severity / case)")
         sp.add_argument("--max-workers", type=int, default=None, help="parallel trials (default: configs/eval.yaml)")
+        sp.add_argument("--provider", choices=["auto", "anthropic", "gemini"], default=None, help="LLM provider override")
         sp.add_argument("--yes", action="store_true", help="really run: makes live model calls")
     sp = add("cases", cmd_cases, "import the catalogue workbook into datasets/<pattern>/<case_id>.yaml (keeps edited files unless --force)")
     sp.add_argument("--workbook", default=None, help="workbook to import (default: project.yaml › catalogue)")
@@ -523,17 +660,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--against-catalogue", action="store_true", help="compare the matrix with the catalogue workbook")
     sp = add("gate", cmd_gate, "run all S1 cases (k = 3, judges off) live, grade them and apply configs/gates.yaml (dry run unless --yes)")
     sp.add_argument("--max-workers", type=int, default=None, help="parallel trials (default: configs/eval.yaml)")
+    sp.add_argument("--provider", choices=["auto", "anthropic", "gemini"], default=None, help="LLM provider override")
     sp.add_argument("--yes", action="store_true", help="really run: makes live model calls")
     sp = add("grade", cmd_grade, "grade stored trajectories offline (a run folder or ID, a folder of trajectory files, or one file)")
     sp.add_argument("path", help="run folder, run ID, folder of trajectory JSON files, or one trajectory file")
     sp.add_argument("--out", default=None, help="where to write results.jsonl when grading files outside a run folder")
     sp.add_argument("--judges", action="store_true", help="add the advisory LLM judges (configs/judges.yaml); a dry run unless --yes")
+    sp.add_argument("--provider", choices=["auto", "anthropic", "gemini"], default=None, help="judge provider override")
     sp.add_argument("--yes", action="store_true", help="with --judges: really call the judge model (costs money)")
     sp = add("report", cmd_report, "rebuild results.jsonl, junit.xml, report.html and cost.json for a run (offline)")
     sp.add_argument("path", help="run folder or run ID")
     sp.add_argument("--out", default=None, help="output folder when the path is not a run folder")
     sp = add("full", cmd_full, "run all cases (k per severity) and grade them with the advisory judges (dry run unless --yes)")
     sp.add_argument("--max-workers", type=int, default=None, help="parallel trials (default: configs/eval.yaml)")
+    sp.add_argument("--provider", choices=["auto", "anthropic", "gemini"], default=None, help="LLM provider override")
     sp.add_argument("--yes", action="store_true", help="really run: makes live agent and judge calls")
     sp = add("calibrate", cmd_calibrate, "compare judge scores with tester labels (agreement, Cohen's κ) or write a labelling sheet")
     sp.add_argument("labels", nargs="*", help="label files (YAML sheets or JSONL) from the testers")
@@ -550,6 +690,19 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--trials", type=int, default=None, help="override trials per case (default: per severity / case)")
     sp.add_argument("--max-workers", type=int, default=None, help="parallel trials (default: configs/eval.yaml)")
     sp.add_argument("--yes", action="store_true", help="really run: makes live model calls")
+    sp_io = add("ingest-otel", cmd_ingest_otel, "convert an OTLP JSON trace into a canonical Trajectory JSON")
+    sp_io.add_argument("trace", help="path to OTLP JSON trace file")
+    sp_io.add_argument("--case", required=True, help="case ID (e.g. KYC-GLD-001)")
+    sp_io.add_argument("--trial", type=int, default=1, help="trial number (default: 1)")
+    sp_io.add_argument("--run-id", default="otel-ingest", help="run ID for RunMeta")
+    sp_io.add_argument("--out", default=None, help="output trajectory JSON path")
+    sp_io.add_argument("--grade", action="store_true", help="grade the ingested trajectory immediately")
+    sp_fp = add("fairness-pop", cmd_fairness_pop, "compute cohort statistical parity & 4/5ths disparate impact over stored runs")
+    sp_fp.add_argument("path", help="run folder, run ID, or folder of trajectories")
+    sp_fp.add_argument("--cohorts", required=True, help="JSON mapping {case_id: cohort_name}")
+    sp_fp.add_argument("--min-di", type=float, default=0.80, help="minimum disparate impact ratio (default: 0.80)")
+    sp_fp.add_argument("--max-gap", type=float, default=0.10, help="maximum statistical parity gap (default: 0.10)")
+    sp_fp.add_argument("--out", default=None, help="optional JSON output path")
     for name, (wp, when, what) in PLANNED.items():
         add(name, cmd_planned, f"[{wp}, by {when}] {what}")
     return p

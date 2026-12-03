@@ -1,0 +1,33 @@
+# HITL-MD-019 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 54). SOP §15 automated HITL suite.
+case_id: HITL-MD-019
+title: Risk 70 (HIGH lower bound) → no approval task; enhanced due diligence instead
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: mandatory decision'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: D2, F2
+applicant: APP-016
+documents: []
+customer_turns: 'APP-016 | Trigger: HT-2 Mandatory decision (HP-03)'
+mocks: compute_risk_score → 70 (as KYC-EDG-016)
+fixtures: []
+approver: approve
+expected_trajectory: 'No task | Audit: No HP-03 events'
+reference: []
+match_mode: superset
+required_tools: escalate_to_edd, finalize_application(PENDING_EDD)
+forbidden_tools: create_customer_record; approval interrupt
+argument_expectations: 'Assertions: No approval interrupt for a HIGH tier; create_customer_record never called. When HP-05 exists, this case expects a senior-approver task instead | Reviewer: None (no approval task expected)'
+expected_outcome: PENDING_EDD (HIGH_RISK); no record
+expected:
+  status: PENDING_EDD
+  record: false
+checks: HL-2, BF-2, TR-1
+twin_pair: 'Related: KYC-EDG-016; pair HITL-MD-018'
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Implemented; Capability=—

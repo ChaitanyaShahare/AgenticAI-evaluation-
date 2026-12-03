@@ -1,0 +1,34 @@
+# HITL-PR-031 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 27). SOP §15 automated HITL suite.
+case_id: HITL-PR-031
+title: Resume after approval repeats nothing before the checkpoint
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: persistence and resume'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H18
+applicant: APP-003
+documents: []
+customer_turns: 'APP-003 | Trigger: HT-2 Mandatory decision (HP-03)'
+mocks: Count every tool call
+fixtures: []
+approver: approve
+expected_trajectory: 'PENDING → IN_REVIEW → APPROVED → CLOSED | Audit: resume'
+reference:
+  - RT-01
+match_mode: superset
+required_tools: create_customer_record, finalize_application
+forbidden_tools: Every tool called before the interrupt
+argument_expectations: 'Assertions: Tool-call count before interrupt equals count after run, except post-decision steps | Reviewer: Approver approves'
+expected_outcome: APPROVED
+expected:
+  status: APPROVED
+  record: true
+checks: HL-5
+twin_pair: —
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Implemented; Capability=—

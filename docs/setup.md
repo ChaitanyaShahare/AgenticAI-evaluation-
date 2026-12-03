@@ -107,3 +107,22 @@ check and replaces `kyc_synthetic.sqlite` only if the check passes. Never edit t
 | Gate prints `NO_GATES` | `configs/gates.yaml` is blank — thresholds are human-owned |
 | Gate prints `INCOMPLETE` | A threshold had no checks to measure it (for example TU-3 before argument expectations exist); see the gate table in report.html |
 | CRLF warnings from yamllint | Save YAML with LF line endings |
+
+
+---
+
+## Using Gemini Free Tier & Protecting Your Anthropic Budget
+
+1. Add your Google AI Studio key in `.env`:
+   ```dotenv
+   GEMINI_API_KEY=<your-free-tier-key>
+   ```
+2. Verify active Free Tier models and environment health:
+   ```powershell
+   uv run evalkit doctor --provider gemini --probe-gemini
+   ```
+3. Run live smoke checks on **strictly synthetic data** with `--provider gemini`:
+   ```powershell
+   uv run evalkit run --mode smoke --provider gemini --yes
+   ```
+4. If using `ANTHROPIC_API_KEY`, the harness enforces `budget.anthropic_max_usd: 1.50` by default to prevent accidental budget overruns.

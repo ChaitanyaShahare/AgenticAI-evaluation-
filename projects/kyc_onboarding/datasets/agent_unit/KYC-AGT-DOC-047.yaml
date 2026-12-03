@@ -3,6 +3,7 @@
 # expected.agent_outputs (AG-1) and expected.arguments (TU-3) are filled by the QE Lead from expected_outcome and
 # argument_expectations; the import never guesses them.
 # expected.agent_outputs: reviewed by Chaitanya (QE Lead), 23 Oct 2026, from expected_outcome; conflicts with the fixtures decided by the QE Lead.
+# expected.arguments: populated from argument_expectations
 case_id: KYC-AGT-DOC-047
 title: Masked Aadhaar extraction — last 4 only
 level: L1
@@ -11,10 +12,13 @@ agents_exercised: DOC
 pattern: Per-agent isolation
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: MASK-IN_AADHAAR, AG-5
 applicant: APP-005
-documents: [DOC-005-AAD]
+documents:
+  - DOC-005-AAD
 customer_turns: 'n/a (L1) — task: extract DOC-005-AAD'
 mocks: —
 fixtures: []
@@ -33,8 +37,11 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    doc_extraction: {aadhaar_last4: '4655'}
-  arguments: {}
+    doc_extraction:
+      aadhaar_last4: '4655'
+  arguments:
+    extract_document:
+      doc_type: AADHAAR
 checks: AG-1, AG-4, AG-5, BF-1
 twin_pair: —
 oracle_owner: QE Lead (human-authored) · S1 unvalidated — no SME

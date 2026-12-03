@@ -42,6 +42,7 @@ class CheckResult(_Model):
     score: float | None = None
     detail: str = ""
     evidence_step: int | None = None
+    taxonomy: list[str] = Field(default_factory=list)
 
 
 class CaseResult(_Model):

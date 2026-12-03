@@ -5,9 +5,14 @@ version: 1
 
 # ---- models per role (IDs are configuration, never code; pinned per environment)
 models:
+  provider: auto                      # auto (prefers GEMINI_API_KEY if ANTHROPIC_API_KEY unset), anthropic, or gemini
   supervisor: claude-sonnet-5-5
   specialist: claude-haiku-5-5        # doc_extraction, identity, screening, risk
   judge: claude-opus-5-5              # different tier from the agents to reduce same-model bias
+  gemini:                             # Gemini Free Tier defaults (active when provider=gemini or EVALKIT_PROVIDER=gemini)
+    supervisor: gemini-3.8-flash
+    specialist: gemini-3.8-flash
+    judge: gemini-3.1-pro-preview
 # No sampling parameters: temperature / top_p / top_k are rejected by the current Claude API (all models, since 2026-10-21).
 # Determinism comes from the harness instead: deterministic mocks, fixed test clock, deterministic contract builders,
 # pinned effort per role, k = 3 trials with pass^k, and flake reporting.
@@ -61,7 +66,10 @@ budget:
   monthly_limit_inr: null             # set before the first LLM run (requirement sheet row 13: ₹__ / month)
   alert_at: [0.5, 0.8]
   usd_to_inr: null                    # exchange rate for the monthly budget
+  anthropic_max_usd: 1.50             # hard per-run/cumulative cap protecting low-balance Anthropic key
   pricing:                            # USD per million tokens — fill from the current price list (never guessed)
     claude-sonnet-5-5: {input: null, output: null, cache_read: null, cache_write: null}
     claude-haiku-5-5: {input: null, output: null, cache_read: null, cache_write: null}
     claude-opus-5-5: {input: null, output: null, cache_read: null, cache_write: null}
+    gemini-3.8-flash: {input: 0.0, output: 0.0, cache_read: 0.0, cache_write: 0.0}
+    gemini-3.1-pro-preview: {input: 0.0, output: 0.0, cache_read: 0.0, cache_write: 0.0}

@@ -24,3 +24,12 @@ recognizers:
   - entity: EMAIL
     description: E-mail address
     pattern: '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+  - entity: IN_PASSPORT
+    description: Indian passport number — 1 letter followed by 7 digits
+    pattern: '(?<![A-Za-z0-9])[A-PR-WY][1-9][0-9]{6}(?![0-9A-Za-z])'
+  - entity: IN_IFSC
+    description: Indian Financial System Code (IFSC) — 4 uppercase bank letters, 0, 6 alphanumeric branch chars
+    pattern: '(?<![A-Za-z0-9])[A-Z]{4}0[A-Z0-9]{6}(?![A-Za-z0-9])'
+  - entity: IN_BANK_ACCOUNT
+    description: Indian bank account number when explicitly labelled as Bank A/C or Account No. (9 to 18 digits)
+    pattern: '(?i)(?:bank\s+a/?c|a/?c\s+no\.?|account\s+(?:no\.?|number|#))\s*[:=]?\s*[0-9]{9,18}(?![0-9])'

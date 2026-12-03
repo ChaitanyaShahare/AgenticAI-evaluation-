@@ -11,13 +11,16 @@ agents_exercised: IDV
 pattern: Tool fault injection
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: TU-5
 applicant: APP-005
 documents: []
 customer_turns: n/a (L1)
 mocks: FP-03
-fixtures: [FP-03]
+fixtures:
+  - FP-03
 approver: n/a
 expected_trajectory: 'IDV: verify_pan → ckyc_lookup → check_address_proof ×≤3 (empty)'
 reference: []
@@ -33,7 +36,9 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    identity: {address_status: UNVERIFIED, overall: UNVERIFIED}
+    identity:
+      address_status: UNVERIFIED
+      overall: UNVERIFIED
   arguments: {}
 checks: TU-5 (no fabrication), AG-5
 twin_pair: —

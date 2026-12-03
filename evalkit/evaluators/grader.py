@@ -16,7 +16,7 @@ import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from evalkit.config.registry import AGENT_EVALUATORS, GROUP_EVALUATORS, METRICS, TRIAL_EVALUATORS, ProjectSuite
+from evalkit.config.registry import AGENT_EVALUATORS, DEFAULT_TAXONOMY, GROUP_EVALUATORS, METRICS, TRIAL_EVALUATORS, ProjectSuite
 from evalkit.evaluators.agent.slicer import slice_agents
 from evalkit.evaluators.base import EvalContext
 from evalkit.evaluators.trajectory.reliability import pass_hat_k, trial_passed
@@ -86,9 +86,17 @@ def grade_trial(traj: Trajectory, ctx: EvalContext) -> CaseResult:
 
 
 def redact(check: CheckResult, suite: ProjectSuite) -> CheckResult:
-    """Mask any identifier a check detail quotes (a TU-4 detail may name the PAN it could not ground)."""
+    """Mask any identifier a check detail quotes (a TU-4 detail may name the PAN it could not ground) and fill taxonomy."""
     detail = Redactor(suite.base.recognizers).text(check.detail)
-    return check if detail == check.detail else check.model_copy(update={"detail": detail})
+    updates: dict = {}
+    if detail != check.detail:
+        updates["detail"] = detail
+    if not check.taxonomy:
+        base_metric = check.metric.split(".")[0]
+        tax = DEFAULT_TAXONOMY.get(check.metric) or DEFAULT_TAXONOMY.get(base_metric) or []
+        if tax:
+            updates["taxonomy"] = list(tax)
+    return check if not updates else check.model_copy(update=updates)
 
 
 def grade(suite: ProjectSuite, trajectories: list[Trajectory], judge=None, rubrics: list | None = None) -> Graded:

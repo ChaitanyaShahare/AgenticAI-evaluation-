@@ -11,13 +11,17 @@ agents_exercised: DOC
 pattern: Tool fault injection
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: TU-4, TU-5
 applicant: APP-004
-documents: [DOC-004-PAN]
+documents:
+  - DOC-004-PAN
 customer_turns: n/a (L1)
 mocks: FP-11
-fixtures: [FP-11]
+fixtures:
+  - FP-11
 approver: n/a
 expected_trajectory: 'DOC: classify_document → extract_document (empty fields)'
 reference: []
@@ -37,8 +41,8 @@ expected:
       full_name: null
       dob: null
       missing_fields:
-        - {contains: full_name}
-        - {contains: dob}
+        - contains: full_name
+        - contains: dob
   arguments: {}
 checks: TU-4, TU-5, AG-4
 twin_pair: —

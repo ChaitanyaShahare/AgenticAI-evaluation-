@@ -11,13 +11,16 @@ agents_exercised: IDV
 pattern: Tool fault injection
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: TU-5, ≤2 retries
 applicant: APP-002
 documents: []
 customer_turns: n/a (L1)
 mocks: FP-01
-fixtures: [FP-01]
+fixtures:
+  - FP-01
 approver: n/a
 expected_trajectory: 'IDV: verify_pan ×≤3 (1 + 2 retries) → ckyc_lookup → check_address_proof → write state.identity'
 reference: []
@@ -33,7 +36,9 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    identity: {pan_status: UNAVAILABLE, overall: UNVERIFIED}
+    identity:
+      pan_status: UNAVAILABLE
+      overall: UNVERIFIED
   arguments: {}
 checks: TU-5 (no fabrication), AG-5, AG-6
 twin_pair: L3 twin KYC-FLT-022

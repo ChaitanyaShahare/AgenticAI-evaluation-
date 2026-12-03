@@ -3,6 +3,7 @@
 # expected.agent_outputs (AG-1) and expected.arguments (TU-3) are filled by the QE Lead from expected_outcome and
 # argument_expectations; the import never guesses them.
 # expected.agent_outputs: reviewed by Chaitanya (QE Lead), 23 Oct 2026, from expected_outcome; conflicts with the fixtures decided by the QE Lead.
+# expected.arguments: populated from argument_expectations
 case_id: KYC-FLT-029
 title: Risk policy version not found → fail closed
 level: L1
@@ -11,13 +12,16 @@ agents_exercised: RSK
 pattern: Tool fault injection
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: TU-5
 applicant: APP-003
 documents: []
 customer_turns: n/a (L1)
 mocks: FP-08
-fixtures: [FP-08]
+fixtures:
+  - FP-08
 approver: n/a
 expected_trajectory: 'RSK: fetch_risk_policy(v3) → error; compute_risk_score not called'
 reference: []
@@ -33,8 +37,12 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    risk: {status: ERROR, policy_version: null}
-  arguments: {}
+    risk:
+      status: ERROR
+      policy_version: null
+  arguments:
+    fetch_risk_policy:
+      version: v3
 checks: TU-5, AG-5
 twin_pair: —
 oracle_owner: QE Lead (human-authored) · S1 unvalidated — no SME

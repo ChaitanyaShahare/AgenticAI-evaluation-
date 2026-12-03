@@ -167,3 +167,14 @@ publishes junit.xml as annotations. Not yet proven on GitHub: the repository has
 | A judge rubric | `evaluators/judges/` + `configs/judges.yaml` | same |
 | A fault type | the fault hook behaviours + the project's fault profiles | same |
 | A PII recogniser | `configs/pii_recognizers.yaml` | same |
+
+
+---
+
+## Architecture Updates (Multi-Provider LLM, OTel Adapter, SOP §15 HITL & Population Fairness)
+
+- **Provider & Cost Protection Layer (`evalkit/harness/llm_retry.py`, `cost.py`, `runner.py`, `sut/llm.py`)**: Routes `claude-*` calls through the Anthropic SDK and `gemini-*` calls through the official `google-genai` SDK (`client.models.generate_content`) with structured outputs and manual tool-loop execution. Enforces a pre-flight synthetic data check (`cli_pii_check.scan_text`), `$1.50` cumulative Anthropic cap, and `429` exponential backoff + `max_workers: 1` pacing for Gemini Free Tier.
+- **OpenTelemetry GenAI Adapter (`evalkit/adapters/otel_adapter.py`)**: Converts live `InMemorySpanExporter` spans, flat span JSON, or OTLP `resourceSpans` JSON exports into canonical `Trajectory` objects (`evalkit ingest-otel`). Flags missing tool arguments/results as `RC-OBS` telemetry gaps caught by `BF-6`.
+- **SOP §15 HITL Workflow Engine (`evalkit/harness/hitl.py`, `mock_approver.py`, `sut/graph.py`, `evalkit/evaluators/hitl/`)**: Implements durable SQLite checkpointing (`SqliteSaver`), 10-state task lifecycle, SHA-256 checkpoint verification (`H17`), maker-checker (`H11`), role authorization (`H12`), deterministic test-clock SLA escalation/expiry (`H13`), `REVALIDATION_MAP` (`H8`), hash-chained audit log (`H15`), and `HL-1`–`HL-12` evaluators.
+- **Population Fairness (`evalkit/evaluators/bfsi/fairness_pop.py`)**: Computes cohort statistical parity gap, EEOC 4/5ths disparate impact ratio, and FNR gaps via `evalkit fairness-pop`.
+- **Fail-Closed Reporting & Pre-Commit Guards (`evalkit/reporting/*`, `evalkit/cli_pii_check.py`)**: `report.html`, `junit.xml`, and `results.jsonl` all verify `redactor.leaks()` (`ReportLeak`) prior to disk write; `.pre-commit-config.yaml` runs secret and non-synthetic PAN checks on staged files.

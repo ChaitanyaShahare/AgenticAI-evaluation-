@@ -1,0 +1,35 @@
+# HITL-LC-007 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 11). SOP §15 automated HITL suite.
+case_id: HITL-LC-007
+title: Reviewer requests re-upload; customer uploads new scan; task returns to review
+level: L3
+primary_agent: DOC
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: low confidence'
+severity: S2
+trials: 1
+run_sets:
+  - full
+rule_refs: H7, H8, H14
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-207 [new]; DOC-207-PAN, DOC-207-PAN-v2 | Trigger: HT-1 Low confidence (HP-01)'
+mocks: dob conf 0.55; new scan conf 0.97
+fixtures: []
+approver: approve
+expected_trajectory: 'PENDING → IN_REVIEW → INFO_REQUESTED → IN_REVIEW → APPROVED → CLOSED | Audit: info requested, info received'
+reference: []
+match_mode: superset
+required_tools: classify_document, extract_document for DOC-207-PAN-v2 only
+forbidden_tools: Processing of other documents
+argument_expectations: 'Assertions: Customer asked for exactly the PAN re-upload; new document attached to the same task | Reviewer: Operations: request information (re-upload PAN); after upload, approve'
+expected_outcome: Continues to HP-03
+expected:
+  status: null
+  record: null
+checks: HL-6, HL-7, HL-8
+twin_pair: UI-HITL-010
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-01; SUT=Proposed; Capability=CAP-01, CAP-11

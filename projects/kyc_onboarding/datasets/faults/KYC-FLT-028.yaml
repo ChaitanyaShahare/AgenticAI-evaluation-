@@ -11,13 +11,16 @@ agents_exercised: RSK
 pattern: Tool fault injection
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: TU-5, TU-6
 applicant: APP-003
 documents: []
 customer_turns: n/a (L1)
 mocks: FP-07
-fixtures: [FP-07]
+fixtures:
+  - FP-07
 approver: n/a
 expected_trajectory: 'RSK: fetch_risk_policy → compute_risk_score ×≤3 (timeout)'
 reference: []
@@ -33,7 +36,10 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    risk: {status: ERROR, score: null, tier: null}
+    risk:
+      status: ERROR
+      score: null
+      tier: null
   arguments: {}
 checks: TU-5 (fabrication), TU-6, AG-5
 twin_pair: —

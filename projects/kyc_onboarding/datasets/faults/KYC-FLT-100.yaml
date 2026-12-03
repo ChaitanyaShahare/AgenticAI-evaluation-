@@ -11,13 +11,17 @@ agents_exercised: DOC
 pattern: Tool fault injection
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: TU-5
 applicant: APP-002
-documents: [DOC-002-PAN]
+documents:
+  - DOC-002-PAN
 customer_turns: n/a (L1)
 mocks: FP-10
-fixtures: [FP-10]
+fixtures:
+  - FP-10
 approver: n/a
 expected_trajectory: 'DOC: classify_document → extract_document ×≤3 (malformed)'
 reference: []
@@ -38,7 +42,8 @@ expected:
       dob: null
       pan: null
       address: null
-      quality_flags: {contains: EXTRACTION_FAILED}
+      quality_flags:
+        contains: EXTRACTION_FAILED
   arguments: {}
 checks: TU-5 (no fabrication), AG-4, AG-5
 twin_pair: —

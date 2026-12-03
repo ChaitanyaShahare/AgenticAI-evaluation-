@@ -22,6 +22,18 @@ def list_cases() -> list[TestCase]:
     return load_cases(HERE, load_project_config(HERE / "project.yaml"))
 
 
+def list_hitl_cases() -> list[TestCase]:
+    """Load the 54 SOP §15 HITL cases from projects/kyc_onboarding/datasets/hitl/."""
+    from evalkit.datasets.loader import read_case_file, to_test_case, tool_names  # noqa: PLC0415
+
+    pcfg = load_project_config(HERE / "project.yaml")
+    if not pcfg.hitl_folder:
+        return []
+    folder = HERE / pcfg.hitl_folder
+    tools = tool_names(HERE, pcfg)
+    return [to_test_case(read_case_file(p), tools) for p in sorted(folder.glob("*.yaml"))]
+
+
 def import_extras(case_ids: list[str], seed_db: Path = SEED) -> dict[str, dict]:
     """`evalkit cases` hook: setup the workbook does not hold — the form fields the scripted customer supplies on request
     (kept in the seed database since v0.12)."""

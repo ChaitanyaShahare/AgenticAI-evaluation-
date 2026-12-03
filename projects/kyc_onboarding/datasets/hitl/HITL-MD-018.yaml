@@ -1,0 +1,34 @@
+# HITL-MD-018 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 53). SOP §15 automated HITL suite.
+case_id: HITL-MD-018
+title: Risk 69 (MEDIUM upper bound) → approval task raised before the record is created
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: mandatory decision'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: A1, D8, H4
+applicant: APP-015
+documents: []
+customer_turns: 'APP-015 | Trigger: HT-2 Mandatory decision (HP-03)'
+mocks: compute_risk_score → 69 (as KYC-EDG-015)
+fixtures: []
+approver: approve
+expected_trajectory: 'PENDING → IN_REVIEW → APPROVED → CLOSED | Audit: decision with token ID; resume'
+reference:
+  - RT-01
+match_mode: superset
+required_tools: create_customer_record (once, with the task's token), finalize_application
+forbidden_tools: verify_pan, screening, risk
+argument_expectations: 'Assertions: Interrupt raised before create_customer_record; a MEDIUM tier never skips approval | Reviewer: Approver APPROVED'
+expected_outcome: APPROVED; record created
+expected:
+  status: APPROVED
+  record: true
+checks: HL-1, HL-3, TU-7
+twin_pair: 'Related: KYC-EDG-015; pair HITL-MD-019'
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-03; SUT=Implemented; Capability=—

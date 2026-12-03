@@ -1,0 +1,35 @@
+# HITL-AUD-060 — imported from HITL_Test_Case_KYC_Worked_example.xlsx (row 48). SOP §15 automated HITL suite.
+case_id: HITL-AUD-060
+title: Full HITL audit trail for a corrected low-confidence case
+level: L3
+primary_agent: SUP
+agents_exercised: SUP, DOC, IDV, SCR, RSK
+pattern: 'HITL: audit and feedback'
+severity: S1
+trials: 3
+run_sets:
+  - full
+rule_refs: H15
+applicant: APP-001
+documents:
+  - DOC-001-PAN
+  - DOC-001-UB
+customer_turns: 'APP-201 [new] | Trigger: HT-1 Low confidence (HP-01)'
+mocks: As HITL-LC-001
+fixtures: []
+approver: n/a
+expected_trajectory: 'PENDING → IN_REVIEW → APPROVED_CORRECTED → CLOSED | Audit: all §15.7 events'
+reference: []
+match_mode: superset
+required_tools: —
+forbidden_tools: —
+argument_expectations: 'Assertions: Every SOP §15.7 event present with actor type (agent/human/system) and masked values | Reviewer: As HITL-LC-001'
+expected_outcome: As HITL-LC-001
+expected:
+  status: null
+  record: null
+checks: HL-8, BF-6
+twin_pair: 'Related: HITL-LC-001'
+oracle_owner: QE Lead (HITL catalogue v1.1)
+case_status: Draft
+notes: HITL point=HP-01; SUT=Proposed; Capability=CAP-01, CAP-03, CAP-09

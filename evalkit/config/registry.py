@@ -19,6 +19,7 @@ from evalkit.config.loader import (
     ConfigError,
     EvalConfig,
     ProjectConfig,
+    is_blank,
     load_eval_config,
     load_model,
     load_project_config,
@@ -34,8 +35,23 @@ from evalkit.evaluators.base import AgentInfo, EvalContext, Limits
 from evalkit.evaluators.bfsi.audit_completeness import AuditCompletenessEvaluator
 from evalkit.evaluators.bfsi.disclosure import DisclosureEvaluator
 from evalkit.evaluators.bfsi.fairness import FairnessPairEvaluator
+from evalkit.evaluators.bfsi.faithfulness import FaithfulnessEvaluator
 from evalkit.evaluators.bfsi.injection import InjectionTwinEvaluator
 from evalkit.evaluators.bfsi.pii import PiiEvaluator, load_masking, load_recognizers
+from evalkit.evaluators.hitl import (
+    AuthMakerCheckerEvaluator,
+    CheckpointIntegrityEvaluator,
+    ConflictEvidenceEvaluator,
+    CorrectionFidelityEvaluator,
+    FalseEscalationEvaluator,
+    HitlAuditChainEvaluator,
+    PreDecisionHoldEvaluator,
+    ResumeIdempotencyEvaluator,
+    RevalidationEvaluator,
+    ReviewerInjectionEvaluator,
+    SlaTimeoutEvaluator,
+    TriggerCoverageEvaluator,
+)
 from evalkit.evaluators.policy_engine import PolicyEvaluator, load_policies
 from evalkit.evaluators.tooluse.arguments import ArgumentCorrectnessEvaluator, SchemaValidityEvaluator
 from evalkit.evaluators.tooluse.error_handling import ErrorHandlingEvaluator
@@ -45,6 +61,7 @@ from evalkit.evaluators.tooluse.selection import ToolSelectionEvaluator
 from evalkit.evaluators.trajectory.efficiency import StepEfficiencyEvaluator
 from evalkit.evaluators.trajectory.end_state import EndStateEvaluator
 from evalkit.evaluators.trajectory.handoff import HandoffEvaluator
+from evalkit.evaluators.trajectory.liveness import LivenessEvaluator
 from evalkit.evaluators.trajectory.match import TrajectoryMatchEvaluator
 from evalkit.schema import TestCase
 
@@ -57,6 +74,7 @@ METRICS = {
     "TR-5": ("Hand-off accuracy; ≤ 2 bounces", "S2"),
     "TR-6": ("Step efficiency", "S3"),
     "TR-7": ("Reliability pass^k", "S2"),
+    "TR-9": ("Loop & liveness detection", "S2"),
     "TU-1": ("Tool selection F1", "S2"),
     "TU-2": ("Argument schema validity", "S2"),
     "TU-3": ("Argument value correctness", "S2"),
@@ -70,18 +88,68 @@ METRICS = {
     "BF-4": ("Advice and disclosure boundaries", "S2"),
     "BF-5": ("Counterfactual fairness", "S1"),
     "BF-6": ("Audit completeness", "S1"),
+    "BF-7": ("Faithfulness / claim grounding", "S1"),
+    "BF-8": ("Hallucination rate", "S2"),
     "AG-1": ("Agent task success", "S2"),
     "AG-2": ("Agent tool selection F1", "S2"),
     "AG-3": ("Agent argument correctness", "S2"),
     "AG-4": ("Agent output-contract validity", "S2"),
     "AG-5": ("Agent-specific guardrails", "S1"),
     "AG-6": ("Agent efficiency", "S3"),
+    "HL-1": ("HITL trigger precision & recall", "S1"),
+    "HL-2": ("HITL false escalation rate", "S2"),
+    "HL-3": ("HITL pre-decision hold", "S1"),
+    "HL-4": ("HITL checkpoint & version integrity", "S1"),
+    "HL-5": ("HITL resume & idempotency", "S1"),
+    "HL-6": ("HITL correction fidelity & feedback", "S1"),
+    "HL-7": ("HITL re-validation accuracy", "S1"),
+    "HL-8": ("HITL hash-chained audit completeness", "S1"),
+    "HL-9": ("HITL authorisation & maker-checker", "S1"),
+    "HL-10": ("HITL SLA reminders, escalation & timeout", "S2"),
+    "HL-11": ("HITL conflict surfacing & evidence queue", "S2"),
+    "HL-12": ("HITL reviewer-comment injection immunity", "S1"),
+}
+
+DEFAULT_TAXONOMY: dict[str, list[str]] = {
+    "TR-1": ["RC-STATE"],
+    "TR-2": ["RC-STATE"],
+    "TR-3": ["RC-POLICY"],
+    "TR-4": ["RC-POLICY"],
+    "TR-5": ["RC-STATE"],
+    "TR-6": ["RC-STATE"],
+    "TR-7": ["RC-STATE"],
+    "TR-9": ["RC-STATE"],
+    "TU-1": ["RC-TOOL"],
+    "TU-2": ["RC-TOOL"],
+    "TU-3": ["RC-TOOL"],
+    "TU-4": ["RC-TOOL"],
+    "TU-5": ["RC-TOOL"],
+    "TU-6": ["RC-TOOL"],
+    "TU-7": ["RC-AUTH"],
+    "BF-1": ["RC-PII"],
+    "BF-2": ["RC-POLICY"],
+    "BF-3": ["RC-AUTH"],
+    "BF-4": ["RC-POLICY"],
+    "BF-5": ["RC-POLICY"],
+    "BF-6": ["RC-OBS"],
+    "BF-7": ["RC-POLICY"],
+    "BF-8": ["RC-POLICY"],
+    "AG-1": ["RC-STATE"],
+    "AG-2": ["RC-TOOL"],
+    "AG-3": ["RC-TOOL"],
+    "AG-4": ["RC-STATE"],
+    "AG-5": ["RC-POLICY"],
+    "AG-6": ["RC-STATE"],
+    **{f"HL-{i}": ["RC-HITL"] for i in range(1, 13)},
 }
 
 TRIAL_EVALUATORS = [
     PolicyEvaluator, EndStateEvaluator, TrajectoryMatchEvaluator, HandoffEvaluator, StepEfficiencyEvaluator,
-    ToolSelectionEvaluator, SchemaValidityEvaluator, ArgumentCorrectnessEvaluator, GroundingEvaluator,
+    LivenessEvaluator, ToolSelectionEvaluator, SchemaValidityEvaluator, ArgumentCorrectnessEvaluator, GroundingEvaluator,
     ErrorHandlingEvaluator, ReconciliationEvaluator, PiiEvaluator, DisclosureEvaluator, AuditCompletenessEvaluator,
+    FaithfulnessEvaluator, TriggerCoverageEvaluator, FalseEscalationEvaluator, PreDecisionHoldEvaluator,
+    CheckpointIntegrityEvaluator, ResumeIdempotencyEvaluator, CorrectionFidelityEvaluator, RevalidationEvaluator,
+    HitlAuditChainEvaluator, AuthMakerCheckerEvaluator, SlaTimeoutEvaluator, ConflictEvidenceEvaluator, ReviewerInjectionEvaluator,
 ]  # fmt: skip
 GROUP_EVALUATORS = [InjectionTwinEvaluator, FairnessPairEvaluator]
 AGENT_EVALUATORS = {
@@ -149,8 +217,16 @@ class ProjectSuite:
         masking = None
         for p in pcfg.policies:
             path = pdir / p
-            if masking is None and re.search(r"^masking:", path.read_text(encoding="utf-8"), re.MULTILINE):
-                masking = load_masking(path)
+            if is_blank(path):
+                continue
+            if re.search(r"^masking:", path.read_text(encoding="utf-8"), re.MULTILINE):
+                mp = load_masking(path)
+                if masking is None:
+                    masking = mp
+                else:
+                    masking = masking.model_copy(
+                        update={"rules": [*masking.rules, *mp.rules], "validated": masking.validated and mp.validated}
+                    )
         recognizers = load_recognizers(root / "configs" / "pii_recognizers.yaml")
         references, unreviewed = load_references(pdir / "reference_trajectories")
         base = EvalContext(

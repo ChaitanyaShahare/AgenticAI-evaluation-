@@ -84,6 +84,7 @@ class Rule(_Strict):
     metric: str | None = None
     severity: Literal["S1", "S2", "S3"] = "S1"
     agent: str | None = None  # attribute the check to one agent (AG-5 guardrails)
+    taxonomy: list[str] = Field(default_factory=list)
     when: dict[str, Any] | None = None
     before: CallSpec | None = None  # required / precedence
     requires: list[CallSpec] = []  # required / precedence
@@ -326,7 +327,7 @@ class PolicyEvaluator(Evaluator):
     def _r(self, rule: Rule, verdict: str, text: str, step: int | None = None) -> CheckResult:
         detail = f"{rule.id}: {text}" + (f" — rule: {rule.description}" if verdict == "fail" and rule.description else "")
         res = self.result(verdict, detail, agent=rule.agent, step=step, severity=rule.severity, metric=rule.metric_id)
-        return res.model_copy(update={"rule": rule.id})
+        return res.model_copy(update={"rule": rule.id, "taxonomy": list(rule.taxonomy)})
 
     def check_rule(self, rule: Rule, traj: Trajectory, ctx: EvalContext) -> CheckResult:
         return getattr(self, f"_{rule.kind}")(rule, traj, ctx)
@@ -398,6 +399,8 @@ class PolicyEvaluator(Evaluator):
                 return self._r(rule, "fail", f"fail — token {token} appears in customer text", step=i)
             if not issued:
                 return self._r(rule, "fail", f"fail — {c.tool} called without an approved approval step before it", step=i)
+            if not token or (isinstance(token, str) and not token.strip()):
+                return self._r(rule, "fail", f"fail — {c.tool} called with empty or missing approval token", step=i)
             if logged and token not in logged:
                 return self._r(rule, "fail", f"fail — token {token!r} was not issued by the approval step", step=i)
             if not logged and not any(s.data.get("token_issued") for s in issued):
@@ -458,5 +461,7 @@ def load_policies(paths: list[Path]) -> tuple[Policy | None, list[str]]:
         if merged is None:
             merged = pol
         else:
-            merged = merged.model_copy(update={"rules": [*merged.rules, *pol.rules]})
+            merged = merged.model_copy(
+                update={"rules": [*merged.rules, *pol.rules], "validated": merged.validated and pol.validated}
+            )
     return merged, notes

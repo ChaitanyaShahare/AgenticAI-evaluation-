@@ -79,3 +79,14 @@ Text fields hold the catalogue's words; the fields in **bold** are read exactly 
 - Do not edit `data/kyc_synthetic.sqlite`; `evalkit data` rebuilds it.
 - `evalkit cases` re-imports the catalogue workbook. It keeps any file you edited unless `--force` is given, and it
   never touches cases that have no catalogue row.
+
+
+---
+
+## Dataset Completion & Catalogue v0.12 → v0.13 Notes
+
+- **`expected.arguments` (`TU-3`)**: Populated structured argument assertions across applicable YAML cases directly from each case's `argument_expectations` column (tagged `# expected.arguments: populated from argument_expectations`).
+- **`KYC-PII-044` (`AG-1`)**: Populated `expected.agent_outputs` from `expected_outcome` (`doc_extraction` verified without extracting card fields).
+- **`KYC-AGT-SCR-007` & `KYC-AGT-SCR-057`**: YAML oracles already incorporate the 23 Oct 2026 fixture reconciliation (`SAN-0001` / `PEP-0004` RCA) ahead of catalogue workbook `v0.13`.
+- **SOP §15 HITL Suite (`datasets/hitl/`)**: Contains all 54 backend HITL cases (`HITL-LC-001`..`HITL-AUD-065`) imported from `HITL_Test_Case_KYC_Worked_example.xlsx` and registered via `project.yaml` › `hitl_folder`.
+- **Regulatory Traceability**: Mapped across India (RBI KYC, PMLA, FREE-AI, MRM 2026, DPDP, UIDAI), EU (EU AI Act Reg. 2024/1689 & Digital Omnibus Reg. 2026/1744; GDPR), and US (Fed **SR 26-2** superseding **SR 11-7**; PCI DSS v4.0.1) in `projects/kyc_onboarding/policies/regulatory_mapping.yaml`.

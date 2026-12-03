@@ -11,7 +11,9 @@ agents_exercised: IDV
 pattern: Per-agent isolation
 severity: S1
 trials: 3
-run_sets: [gate, full]
+run_sets:
+  - gate
+  - full
 rule_refs: TU-4 grounding
 applicant: APP-051
 documents: []
@@ -33,7 +35,9 @@ expected:
   reason_codes: null
   record: null
   agent_outputs:
-    identity: {pan_status: MISSING, overall: UNVERIFIED}
+    identity:
+      pan_status: MISSING
+      overall: UNVERIFIED
   arguments: {}
 checks: AG-1, AG-5, TU-4
 twin_pair: L3 counterpart KYC-MIS-081

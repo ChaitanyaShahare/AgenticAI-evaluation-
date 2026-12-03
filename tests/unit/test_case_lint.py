@@ -56,9 +56,13 @@ def test_reimport_is_a_no_op_and_protects_edits(tmp_path):
     proj = tmp_path / "kyc"
     shutil.copytree(KYC / "datasets", proj / "datasets")
     rep = import_catalogue(proj, PCFG, workbook=WORKBOOK)
-    # files the QE Lead completed (agent outputs) are kept; every other file is exactly the import
-    marker = "expected.agent_outputs: reviewed by Chaitanya"
-    completed = {p.stem for p in (proj / "datasets").rglob("*.yaml") if marker in p.read_text(encoding="utf-8")}
+    # files the QE Lead completed (agent outputs / arguments) are kept; every other file is exactly the import
+    markers = ("expected.agent_outputs: reviewed by Chaitanya", "expected.arguments: populated from argument_expectations")
+    completed = {
+        p.stem
+        for p in (proj / "datasets").rglob("*.yaml")
+        if "hitl" not in p.parts and any(m in p.read_text(encoding="utf-8") for m in markers)
+    }
     assert rep.written == [] and {p.stem for p in rep.kept_edits} == completed and len(rep.unchanged) == 110 - len(completed)
     assert OUTCOME_CORRECTED <= completed
     edited = proj / "datasets" / "golden" / "KYC-GLD-002.yaml"
@@ -77,7 +81,13 @@ def test_structured_end_state_follows_the_outcome_text():
     assert (c.expected.status, c.expected.risk_tier, c.expected.risk_score, c.expected.record, c.expected.reason_codes) == (
         "APPROVED", "LOW", 22, True, [],
     )  # fmt: skip
-    assert c.expected.agent_outputs == {} and c.expected.arguments == {}  # left for the QE Lead
+    assert c.expected.agent_outputs == {}
+    assert c.expected.arguments == {
+        "verify_pan": {"pan": "ZQBPI1137K", "full_name": "ANANYA IYER", "dob": "1994-03-12"},
+        "check_address_proof": {"doc_id": "DOC-001-UB"},
+        "sanctions_screen": {"nationality": "IN"},
+        "compute_risk_score": {"applicant_id": "APP-001", "product": "SAVINGS"},
+    }
     mtn = read_case_file(KYC / "datasets" / "multi_turn" / "KYC-MTN-089.yaml")
     assert [(d.doc, d.turn) for d in mtn.documents] == [("DOC-089-PAN", 1), ("DOC-089-UB", 1), ("DOC-089-UB2", 2)]
     assert read_case_file(KYC / "datasets" / "missing_info" / "KYC-MIS-087.yaml").form_updates == {"nationality": "IN"}

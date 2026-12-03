@@ -363,3 +363,22 @@ Read from the shell or from `.env` (git-ignored) at start-up.
 | `EVALKIT_MAX_WORKERS` | overrides `execution.max_workers` |
 | `UV_PROJECT_ENVIRONMENT` | where uv keeps the virtual environment (keep it outside Dropbox) |
 | `EVALKIT_LAB_SWITCHES` | set only by `evalkit lab`; any other run refuses to start while it is set (never put it in `.env`) |
+
+
+---
+
+## Configuration Extensions (Multi-Provider, OTel Mapping, HITL & Taxonomy)
+
+### `configs/eval.yaml` — Multi-Provider & Budget Guard Keys
+- `models.provider`: `"auto"` | `"anthropic"` | `"gemini"` (CLI `--provider gemini` or env `EVALKIT_PROVIDER=gemini` overrides this without editing YAML).
+- `models.gemini`: default Gemini Free Tier map (`supervisor: gemini-3.8-flash`, `specialist: gemini-3.8-flash`, `judge: gemini-3.1-pro-preview`). Standalone presets are shipped in `configs/eval.gemini.yaml` and `configs/judges.gemini.yaml`.
+- `execution.rpm_delay_s`: optional per-call pacing delay in seconds (`4.2` default when running Gemini Free Tier with `max_workers: 1`).
+- `execution.retry_429_max_attempts`: maximum backoff retry attempts on HTTP `429` / `503` / `RESOURCE_EXHAUSTED` (default `5`).
+- `budget.anthropic_max_usd`: hard USD cap across cumulative Anthropic runs (`1.50` default; overridable via `EVALKIT_ANTHROPIC_MAX_USD`). Runs fail closed before calling Anthropic if projected spend exceeds this limit.
+
+### `projects/<name>/project.yaml` — `otel_mapping` & `hitl_folder`
+- `otel_mapping`: optional mapping object overriding OpenTelemetry GenAI semantic attributes (`agent_attr`, `tool_name_attr`, `tool_call_id_attr`, `tool_args_attr`, `tool_result_attr`, `handoff_attr`, `model_attr`, `operation_attr`, `input_tokens_attr`, `output_tokens_attr`, `require_tool_content`).
+- `hitl_folder`: optional relative folder containing SOP §15 HITL `CaseFile` YAML files (`datasets/hitl` in `kyc_onboarding`, containing 54 cases).
+
+### `projects/<name>/policies/*.yaml` — Failure Taxonomy Tags
+- Rules accept optional `taxonomy: [RC-AUTH, RC-POLICY, ...]` tags propagated to `CheckResult.taxonomy`; checks without explicit tags inherit default `RC-*` codes from `evalkit/config/registry.py`.
