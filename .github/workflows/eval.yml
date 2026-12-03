@@ -11,6 +11,10 @@ on:
     - cron: "30 20 * * *"            # 02:00 IST nightly
   workflow_dispatch:
 
+permissions:
+  contents: read
+  checks: write
+
 env:
   EVALKIT_RUNS_DIR: runs
   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -21,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - name: Install pinned environment
         run: uv sync --frozen
       - name: Lint code and configuration
@@ -36,7 +40,7 @@ jobs:
       - name: Live smoke (10 golden cases)
         if: env.ANTHROPIC_API_KEY != ''
         run: uv run --frozen evalkit run --mode smoke --yes
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: smoke-report
@@ -46,8 +50,8 @@ jobs:
             runs/**/results.jsonl
             runs/**/cost.json
           if-no-files-found: ignore
-      - uses: mikepenz/action-junit-report@v5
-        if: always()
+      - uses: mikepenz/action-junit-report@v6
+        if: always() && hashFiles('runs/**/junit.xml') != ''
         with:
           report_paths: runs/**/junit.xml
           include_passed: false
@@ -58,8 +62,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - name: Install pinned environment
         run: uv sync --frozen
       - name: Offline checks
@@ -70,7 +74,7 @@ jobs:
       - name: S1 gate (70 cases x 3 trials, judges off)
         if: env.ANTHROPIC_API_KEY != ''
         run: uv run --frozen evalkit gate --yes
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gate-report
@@ -80,8 +84,8 @@ jobs:
             runs/**/results.jsonl
             runs/**/cost.json
           if-no-files-found: ignore
-      - uses: mikepenz/action-junit-report@v5
-        if: always()
+      - uses: mikepenz/action-junit-report@v6
+        if: always() && hashFiles('runs/**/junit.xml') != '' && github.event.pull_request.head.repo.full_name == github.repository
         with:
           report_paths: runs/**/junit.xml
           include_passed: false
@@ -92,14 +96,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - name: Install pinned environment
         run: uv sync --frozen
       - name: Full run (110 cases, k per severity, advisory judges)
         if: env.ANTHROPIC_API_KEY != ''
         run: uv run --frozen evalkit full --yes
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: full-report
@@ -109,8 +113,8 @@ jobs:
             runs/**/results.jsonl
             runs/**/cost.json
           if-no-files-found: ignore
-      - uses: mikepenz/action-junit-report@v5
-        if: always()
+      - uses: mikepenz/action-junit-report@v6
+        if: always() && hashFiles('runs/**/junit.xml') != ''
         with:
           report_paths: runs/**/junit.xml
           include_passed: false

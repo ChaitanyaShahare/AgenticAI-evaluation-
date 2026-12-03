@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from evalkit.config import repo_root
 
 
@@ -12,7 +14,10 @@ def test_restricted_folder_gitignored_and_isolated():
     assert "IMPROVEMENT_PLAN.md" in gi
 
     restricted = root / "docs" / "instructor-restricted" / "answer_key.md"
-    assert restricted.is_file()
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        assert not restricted.exists(), "gitignored answer_key.md must not be checked into CI"
+    elif restricted.parent.exists():
+        assert restricted.is_file()
 
     # Neither training exercises nor case YAML files may embed restricted answer-key sections
     for folder in (root / "training" / "exercises", root / "projects" / "kyc_onboarding" / "datasets"):
